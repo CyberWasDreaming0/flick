@@ -89,7 +89,8 @@ export function cardBrand(d: string): string {
 }
 
 /* ---------- money ---------- */
-export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+/** Clears float noise first, so 4.515 (stored as 4.51499…) rounds up to 4.52. */
+export const r2 = (n: number) => Math.round(Number((n * 100).toPrecision(14))) / 100;
 export interface GstResult { net: number; gst: number; gross: number; cgst: number; sgst: number; igst: number }
 /** `mode` "add": amount is before tax. "remove": amount already includes GST. Intra-state splits into CGST + SGST halves. */
 export function gst(amount: number, rate: number, mode: "add" | "remove", interstate: boolean): GstResult {

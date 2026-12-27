@@ -1,21 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { BG_MODELS, DEFAULT_REFINE, PaintLayer, exportSize, mergeAlpha, refineAlpha, resizeAlpha, stemOf, subjectBounds, toAlpha, toTensor, workSize } from "./bg-lib";
+import { cleanEdges, colourMaps, BG_MODES, COMPACT, FULL, LITE, chooseModels, focusCrop, hasSubject, pasteAlpha, scoresToAlpha, type BgMode, type Device, DEFAULT_REFINE, PaintLayer, exportSize, mergeAlpha, refineAlpha, resizeAlpha, stemOf, subjectBounds, toAlpha, toTensor, workSize } from "./bg-lib";
+
+const card = { f16: true, fallback: false, maxBuffer: 2 ** 32, maxBinding: 2 ** 31 }, pc: Device = { gpu: card, memoryGB: 8, phone: false, slowNet: false };
+const names = (m: BgMode, d: Partial<Device>) => chooseModels(m, { ...pc, ...d }).map((c) => `${c.model.id} ${c.provider}`);
+describe("choosing a model", () => {
+  it("offers three modes and pins every download", () => {
+    expect(BG_MODES.map((m) => m.id)).toEqual(["auto", "lite", "full"]);
+    for (const m of [FULL, LITE]) { expect(m.urls[0]).toMatch(/\/resolve\/[0-9a-f]{40}\//); expect(m.sha256).toHaveLength(64); }
+    expect(COMPACT.bytes / COMPACT.urls.length).toBeLessThan(25 * 1024 * 1024);
+  });
+  it("auto takes the large model only where it runs well", () => {
+    expect(names("auto", {})).toEqual(["full webgpu", "lite webgpu", "lite wasm", "compact wasm"]);
+    for (const d of [{ slowNet: true }, { memoryGB: 2 }, { gpu: { ...card, maxBuffer: 1 } }]) expect(names("auto", d)[0]).toBe("lite webgpu");
+    for (const gpu of [null, { ...card, f16: false }, { ...card, fallback: true }]) expect(names("auto", { gpu })).toEqual(["lite wasm", "compact wasm"]);
+  });
+  it("keeps to the chosen mode but always has a way back", () => { expect(names("lite", {})[0]).toBe("lite webgpu"); expect(names("full", { gpu: null })).toEqual(["full wasm", "lite wasm", "compact wasm"]); expect(names("full", { phone: true })).toEqual(["compact wasm"]); });
+});
 
 describe("model input and output", () => {
-  it("lists two models whose parts cover the size under 25 MB each", () => {
-    expect(BG_MODELS.map((m) => m.id)).toEqual(["best", "fast"]);
-    for (const m of BG_MODELS) expect(m.bytes / m.parts).toBeLessThan(25 * 1024 * 1024);
-  });
   it("toTensor lays pixels out channel by channel and normalises", () => {
     const rgba = new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255]), t = toTensor(rgba, 2);
     expect(t.length).toBe(12);
     expect(t[0]).toBeCloseTo((1 - 0.485) / 0.229, 5);        // red of pixel 0 (max is 255)
     expect(t[4 + 1]).toBeCloseTo((1 - 0.456) / 0.224, 5);     // green of pixel 1
     expect(t[8 + 2]).toBeCloseTo((1 - 0.406) / 0.225, 5);     // blue of pixel 2
+    const dim = new Uint8ClampedArray([51, 51, 51, 255]); expect(toTensor(dim, 1)[0]).toBeCloseTo((0.2 - 0.485) / 0.229, 5); expect(toTensor(dim, 1, true)[0]).toBeCloseTo((1 - 0.485) / 0.229, 5);
+  });
+  it("scores become alpha, and broken numbers are noticed", () => { expect([...scoresToAlpha(new Float32Array([-20, 0, 20]), 3)!]).toEqual([0, 128, 255]); expect(scoresToAlpha(new Float32Array([0, NaN]), 2)).toBeNull(); expect(scoresToAlpha(new Float32Array(3), 4)).toBeNull(); });
+  it("looks closer at a small subject only, and puts the result back in place", () => {
+    const a = new Uint8ClampedArray(10_000); for (let y = 40; y < 60; y++) for (let x = 40; x < 60; x++) a[y * 100 + x] = 255;
+    const r = focusCrop(a, 100, 100, 1000, 500)!; expect(r).toEqual({ x: 376, y: 176, w: 248, h: 148 });
+    expect(focusCrop(new Uint8ClampedArray(10_000).fill(255), 100, 100, 1000, 500)).toBeNull(); expect(focusCrop(new Uint8ClampedArray(10_000), 100, 100, 1000, 500)).toBeNull();
+    const base = new Uint8ClampedArray(16); pasteAlpha(base, 4, new Uint8ClampedArray([1, 2, 3, 4]), { x: 1, y: 2, w: 2, h: 2 }); expect([base[9], base[10], base[13], base[14]]).toEqual([1, 2, 3, 4]); expect(hasSubject(base)).toBe(false);
   });
   it("toAlpha min-max normalises and a flat output gives nothing", () => {
     expect([...toAlpha(new Float32Array([-2, 0, 2]))]).toEqual([0, 128, 255]);
     expect([...toAlpha(new Float32Array([0.3, 0.3, 0.3]))]).toEqual([0, 0, 0]);
+  });
+});
+
+describe("clean edges", () => {
+  it("takes the old background out of a half-transparent edge and leaves the rest alone", () => {
+    const w = 60, h = 20, a = new Uint8ClampedArray(w * h), px = new Uint8ClampedArray(w * h * 4).fill(255), m = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, k = x < 27 ? 1 : x > 32 ? 0 : (33 - x) / 7; a[i] = Math.round(k * 255); m[i * 4 + 3] = a[i]!; px[i * 4] = Math.round(240 * k); px[i * 4 + 1] = Math.round(240 * k + 160 * (1 - k)); px[i * 4 + 2] = Math.round(240 * k); }   // a white subject on green
+    const { fg, bg } = colourMaps(px, a, w, h), out = px.slice(); cleanEdges(out, m, fg, bg);
+    const mid = (10 * w + 30) * 4; expect(px[mid]!).toBeLessThan(130); expect(out[mid]!).toBeGreaterThan(px[mid]! + 40); expect(Math.abs(out[mid]! - out[mid + 1]!)).toBeLessThan((px[mid + 1]! - px[mid]!) * 0.6);
+    expect([...out.slice(40, 44)]).toEqual([...px.slice(40, 44)]); expect([...out.slice(-8)]).toEqual([...px.slice(-8)]);
   });
 });
 
@@ -40,7 +70,7 @@ describe("refineAlpha", () => {
     expect(cnt(refineAlpha(a, w, w, { ...base, shift: 1 }))).toBe(25);
     expect(cnt(refineAlpha(a, w, w, { ...base, shift: -1 }))).toBe(1);
   });
-  it("defaults leave a clear subject and clear background alone", () => { const r = refineAlpha(new Uint8ClampedArray([0, 255]), 2, 1, DEFAULT_REFINE); expect([r[0], r[1]]).toEqual([0, 255]); });
+  it("defaults change nothing at all, so hair keeps its soft edge", () => { expect(refineAlpha(ramp, 5, 1, DEFAULT_REFINE)).toEqual(ramp);  const r = refineAlpha(new Uint8ClampedArray([0, 255]), 2, 1, DEFAULT_REFINE); expect([r[0], r[1]]).toEqual([0, 255]); });
 });
 
 describe("mergeAlpha and bounds", () => {

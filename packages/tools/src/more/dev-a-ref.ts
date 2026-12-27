@@ -4,7 +4,7 @@ import { defineTool, getText, optS } from "../util";
 /* ================= Regex patterns ================= */
 export interface PatternDef { id: string; name: string; source: string; flags: string; note: string; sample: string; nonMatch: string }
 export const PATTERNS: PatternDef[] = [
-  { id: "email", name: "Email address", source: "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}", flags: "g", note: "Practical match for most real addresses; not the full RFC 5322 grammar.", sample: "Write to ada@example.com or sam.lee+news@mail.co.uk today.", nonMatch: "ada@@example" },
+  { id: "email", name: "Email address", source: "(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}", flags: "g", note: "Practical match for most real addresses; not the full RFC 5322 grammar.", sample: "Write to ada@example.com or sam.lee+news@mail.co.uk today.", nonMatch: "ada@@example" },
   { id: "url", name: "Web URL (http/https)", source: "https?:\\/\\/(?:www\\.)?[-\\w@:%.+~#=]{1,256}\\.[a-zA-Z]{2,63}\\b[-\\w()@:%+.~#?&/=]*", flags: "g", note: "Finds http and https links in free text.", sample: "See https://example.com/path?x=1 and http://a.dev.", nonMatch: "ftp://example.com" },
   { id: "ipv4", name: "IPv4 address", source: "\\b(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\b", flags: "g", note: "Four numbers 0-255 separated by dots.", sample: "Server 192.168.1.10 and 8.8.8.8", nonMatch: "256.1.1.1" },
   { id: "ipv6", name: "IPv6 address (full or short)", source: "\\b(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}\\b|\\b(?:[A-Fa-f0-9]{1,4}:){1,7}:(?:[A-Fa-f0-9]{1,4}(?::[A-Fa-f0-9]{1,4}){0,6})?|(?<![\\w:])::[A-Fa-f0-9]{1,4}(?::[A-Fa-f0-9]{1,4}){0,6}\\b", flags: "g", note: "Covers full form and common :: shortenings.", sample: "Host 2001:0db8:85a3:0000:0000:8a2e:0370:7334 and ::1", nonMatch: "12345::" },
@@ -231,6 +231,7 @@ export const userAgentInspector = defineTool({
     let ua = getText(input).trim();
     if (!ua && typeof navigator !== "undefined" && navigator.userAgent) ua = navigator.userAgent;
     if (!ua) throw new ToolError("Paste a User-Agent string first.");
+    if (ua.length > 4000) throw new ToolError("That is too long to be a User-Agent string. Paste just one.");
     const r = parseUserAgent(ua);
     const text = [`Browser : ${r.browser}${r.browserVersion ? " " + r.browserVersion : ""}`, `Engine  : ${r.engine}`, `OS      : ${r.os}${r.osVersion ? " " + r.osVersion : ""}`, `Device  : ${r.device}`, ...(r.bot ? [`Bot     : ${r.bot}`] : [])].join("\n");
     return { text, meta: { browser: r.browser, os: r.os, device: r.device } };

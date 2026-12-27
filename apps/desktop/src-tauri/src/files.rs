@@ -66,7 +66,8 @@ pub fn parse_args(args: &[String]) -> (Vec<PathBuf>, Option<String>) {
     let (mut paths, mut action) = (vec![], None); let mut it = args.iter().skip(1);
     while let Some(a) = it.next() {
         if a == "--action" { if let Some(v) = it.next() { if is_action(v) { action = Some(v.clone()); } } }
-        else if a.starts_with("gizmobit://") || a.starts_with("file://") { if let Some((act, p)) = parse_url(a) { paths.push(p); if act.is_some() { action = act; } } }
+        // Windows and Linux hand deep links over as an argument, so a gizmobit:// link here may come from a web page: same rules as any deep link.
+        else if a.starts_with("gizmobit://") || a.starts_with("file://") { if let Some((act, p)) = parse_url_untrusted(a) { paths.push(p); if act.is_some() { action = act; } } }
         else if !a.starts_with("--") { paths.push(PathBuf::from(a)); }
     }
     (paths, action)
@@ -153,6 +154,7 @@ mod tests {
         let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let (p, act) = parse_args(&a(&["gizmobit", "--action", "crop", "/a.png", "/b.png"])); assert_eq!(p.len(), 2); assert_eq!(act.as_deref(), Some("crop"));
         let (_, act) = parse_args(&a(&["gizmobit", "--action", "evil", "/a.png"])); assert_eq!(act, None);
+        let (p, act) = parse_args(&a(&["gizmobit", "gizmobit://act?action=to-jpg&path=%2Ftmp%2Fa.png"])); assert_eq!(p.len(), 1); assert_eq!(act, None);
         let (p, _) = parse_args(&a(&["gizmobit", "--flag", "file:///tmp/x%20y.pdf"])); assert_eq!(p, vec![PathBuf::from("/tmp/x y.pdf")]);
     }
 }

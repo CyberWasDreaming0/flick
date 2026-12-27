@@ -1,4 +1,6 @@
 "use client";
+import { cleanEdges, colourMaps } from "@flick/tools/src/bgremove/bg-lib";
+
 /** Draws the finished picture: background, then the subject cut out by the mask, with an optional soft shadow. One code path for the preview and the export. */
 export type Bg =
   | { kind: "transparent" }
@@ -39,6 +41,21 @@ export function drawScene(canvas: HTMLCanvasElement, s: Scene, original = false)
   tg.globalCompositeOperation = "destination-in"; tg.drawImage(s.mask, c.x * kx, c.y * ky, c.w * kx, c.h * ky, 0, 0, s.outW, s.outH);
   if (s.shadow) { g.save(); const u = Math.max(s.outW, s.outH); g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = u * 0.03; g.shadowOffsetY = u * 0.012; g.drawImage(t, 0, 0); g.restore(); }
   else g.drawImage(t, 0, 0);
+}
+
+const canvasOf = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true })!; g.imageSmoothingQuality = "high"; return { c, g }; };
+/** A copy of the picture whose soft edges show the subject's own colour instead of the old background. Works in strips, so a large photo does not need several copies in memory. */
+export function cleanPicture(src: CanvasImageSource, w: number, h: number, mask: HTMLCanvasElement): HTMLCanvasElement {
+  const k = Math.min(1, 720 / Math.max(w, h)), sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k)), small = canvasOf(sw, sh), sm = canvasOf(sw, sh);
+  small.g.drawImage(src, 0, 0, sw, sh); sm.g.drawImage(mask, 0, 0, sw, sh);
+  const md = sm.g.getImageData(0, 0, sw, sh).data, al = new Uint8ClampedArray(sw * sh); for (let i = 0; i < al.length; i++) al[i] = md[i * 4 + 3]!;
+  const maps = colourMaps(small.g.getImageData(0, 0, sw, sh).data, al, sw, sh), fg = canvasOf(sw, sh), bg = canvasOf(sw, sh); fg.g.putImageData(new ImageData(maps.fg, sw, sh), 0, 0); bg.g.putImageData(new ImageData(maps.bg, sw, sh), 0, 0);
+  const out = canvasOf(w, h); out.g.drawImage(src, 0, 0, w, h);
+  for (let y = 0; y < h; y += 512) {
+    const rows = Math.min(512, h - y), part = (c: HTMLCanvasElement) => { const s = canvasOf(w, rows); s.g.drawImage(c, 0, -y, w, h); return s.g.getImageData(0, 0, w, rows).data; }, px = out.g.getImageData(0, y, w, rows);
+    cleanEdges(px.data, part(mask), part(fg.c), part(bg.c)); out.g.putImageData(px, 0, y);
+  }
+  return out.c;
 }
 
 /** Writes alpha values into the mask canvas (RGB stays black). Pass a rectangle to update only that part. */

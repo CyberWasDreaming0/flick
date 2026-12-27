@@ -20,13 +20,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const t = getTool((await params).id), s = t && TOOL_SEO[t.id];
   if (!t || !s) notFound();
-  const path = toolPath(t.id), canon = toolCanonicalPath(t.id);
+  const canon = toolCanonicalPath(t.id);
   return (<>
     {STUDIO_IDS.has(t.id) && <noscript><h1 className="page-title">{s.h1}</h1></noscript>}
     <StudioFor id={t.id} heading={s.h1} blurb={s.desc}><ToolView id={t.id} heading={s.h1} /></StudioFor>
     <SeoBlock copy={s} subject={t.name} />
     <JsonLd data={[
-      breadcrumbLd([["Home", "/"], [CATEGORY_META[t.category].name, categoryPath(t.category)], [t.name, path]]),
+      breadcrumbLd([["Home", "/"], [CATEGORY_META[t.category].name, categoryPath(t.category)], [t.name, canon]]),
       appLd(t.name, s.desc, canon, "UtilitiesApplication"),
       howToLd(`How to use ${t.name}`, s.steps),
       faqLd(s.faq),

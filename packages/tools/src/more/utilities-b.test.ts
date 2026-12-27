@@ -334,3 +334,12 @@ describe("randomness", () => {
     await fails("dice-roller-coin-flip", "500d6");
   });
 });
+
+describe("clock-change gap", () => {
+  it("moves a skipped time forward and leaves its neighbours alone", () => {
+    expect(B.zonedToUtc(2026, 3, 8, 2, 30, 0, "America/New_York")).toBe(Date.UTC(2026, 2, 8, 7, 30));
+    expect(B.zonedToUtc(2026, 3, 29, 2, 30, 0, "Europe/Berlin")).toBe(Date.UTC(2026, 2, 29, 1, 30));
+    expect(B.zonedToUtc(2026, 3, 8, 1, 30, 0, "America/New_York")).toBe(Date.UTC(2026, 2, 8, 6, 30));
+    expect(B.zonedToUtc(2026, 3, 29, 1, 30, 0, "Europe/Berlin")).toBe(Date.UTC(2026, 2, 29, 0, 30));
+  });
+});

@@ -1,33 +1,33 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { zipOutputs } from "@flick/tools/src/files";
-import { BG_MODELS, DEFAULT_REFINE, GRADIENTS, PaintLayer, SWATCHES, exportSize, mergeAlpha, refineAlpha, stemOf, subjectBounds, workSize, type BgModel, type Refine } from "@flick/tools/src/bgremove/bg-lib";
+import { BG_MODES, DEFAULT_REFINE, GRADIENTS, PaintLayer, SWATCHES, exportSize, mergeAlpha, refineAlpha, stemOf, subjectBounds, workSize, isMode, type BgMode, type Choice, type Refine } from "@flick/tools/src/bgremove/bg-lib";
 import { DropZone } from "../dropzone";
 import { useApp } from "../app";
 import { SIcon } from "../studio/icons";
 import { platform } from "@/lib/platform";
 import { takePending } from "@/lib/files";
-import { cutOut, ensureModel, shutdown } from "./engine";
-import { drawScene, paintMask, type Bg, type Scene } from "./compose";
+import { CANCELLED, cutOut, forgetFailures, readDevice, shutdown, type Loading } from "./engine";
+import { cleanPicture, drawScene, paintMask, type Bg, type Scene } from "./compose";
 
 const MAX_IMAGES = 40, MAX_BYTES = 60 * 1024 * 1024, MAX_EXPORT_PIXELS = 64_000_000;
 type State = "idle" | "loading" | "running" | "done" | "error";
-interface Item { id: number; name: string; thumb: string; state: State; error?: string }
+interface Item { id: number; name: string; thumb: string; state: State; error?: string; used?: Choice }
 /** The big arrays live outside React state so a brush stroke never copies them. */
-interface Heavy { blob: Blob; nw: number; nh: number; w: number; h: number; src: HTMLCanvasElement; raw: Uint8ClampedArray | null; refined: Uint8ClampedArray | null; final: Uint8ClampedArray | null; paint: PaintLayer | null; mask: HTMLCanvasElement; key: string }
+interface Heavy { blob: Blob; nw: number; nh: number; w: number; h: number; src: HTMLCanvasElement; raw: Uint8ClampedArray | null; refined: Uint8ClampedArray | null; final: Uint8ClampedArray | null; paint: PaintLayer | null; mask: HTMLCanvasElement; key: string; clean: HTMLCanvasElement | null }
 type Kind = Bg["kind"]; type Fmt = "png" | "webp" | "jpeg";
 const MIME: Record<Fmt, string> = { png: "image/png", webp: "image/webp", jpeg: "image/jpeg" }, EXT: Record<Fmt, string> = { png: "png", webp: "webp", jpeg: "jpg" };
 let nextId = 1;
-const LS = "gb:bg:v1";
-const readModel = (): BgModel["id"] => { try { const v = localStorage.getItem(LS); if (v === "fast" || v === "best") return v; } catch { /* blocked */ } return (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ? "fast" : "best"; };
+const LS = "gb:bg:v2";
+const readMode = (): BgMode => { try { const v = localStorage.getItem(LS); if (isMode(v)) return v; } catch { /* blocked */ } return "auto"; };
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) => new Promise<Blob | null>((r) => c.toBlob(r, type, q));
 
 export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string }) {
   const { toast } = useApp();
   const [items, setItems] = useState<Item[]>([]), [cur, setCur] = useState(0), [error, setError] = useState<string | null>(null);
-  const [model, setModel] = useState<BgModel["id"]>("best"), [dl, setDl] = useState<{ f: number; text?: string } | null>(null);
+  const [mode, setModeState] = useState<BgMode>("auto"), [dl, setDl] = useState<Loading | null>(null), [phone, setPhone] = useState(false), modeRef = useRef(mode), fellBack = useRef(false);
   const [kind, setKind] = useState<Kind>("transparent"), [color, setColor] = useState("#ffffff"), [grad, setGrad] = useState(GRADIENTS[0]!.id), [blur, setBlur] = useState(50), [photo, setPhoto] = useState<ImageBitmap | null>(null);
-  const [refine, setRefine] = useState<Refine>(DEFAULT_REFINE), [shadow, setShadow] = useState(false), [crop, setCrop] = useState(false), [pad, setPad] = useState(8);
+  const [refine, setRefine] = useState<Refine>(DEFAULT_REFINE), [shadow, setShadow] = useState(false), [tidy, setTidy] = useState(true), [crop, setCrop] = useState(false), [pad, setPad] = useState(8);
   const [fmt, setFmt] = useState<Fmt>("png"), [quality, setQuality] = useState(92), [maxSide, setMaxSide] = useState(0);
   const [tool, setTool] = useState<"erase" | "restore" | null>(null), [brush, setBrush] = useState(36), [hard, setHard] = useState(0.6), [zoom, setZoom] = useState(1), [compare, setCompare] = useState(false);
   const [, bump] = useState(0), [busy, setBusy] = useState<string | null>(null), [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
@@ -38,8 +38,7 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
   const bgRef = useRef(bg); bgRef.current = bg;
   const refineKey = `${refine.cutoff}|${refine.softness}|${refine.shift}`;
 
-  useEffect(() => { setModel(readModel()); return () => { shutdown(); for (const i of itemsRef.current) URL.revokeObjectURL(i.thumb); }; }, []);
-  useEffect(() => { try { localStorage.setItem(LS, model); } catch { /* blocked */ } }, [model]);
+  useEffect(() => { modeRef.current = readMode(); setModeState(modeRef.current); void readDevice().then((d) => setPhone(d.phone)); return () => { shutdown(); for (const i of itemsRef.current) URL.revokeObjectURL(i.thumb); }; }, []);
   const patch = useCallback((id: number, d: Partial<Item>) => setItems((a) => a.map((x) => (x.id === id ? { ...x, ...d } : x))), []);
 
   /** The scene for one picture. `full` uses the original-resolution picture and scales to the chosen export size. */
@@ -49,19 +48,20 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
     if (crop) { const b = subjectBounds(h.final, h.w, h.h); if (b) { const p = Math.round((Math.max(b.w, b.h) * pad) / 100), x0 = Math.max(0, b.x - p), y0 = Math.max(0, b.y - p), x1 = Math.min(h.w, b.x + b.w + p), y1 = Math.min(h.h, b.y + b.h + p); c = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; } }
     const sc = { x: c.x * k, y: c.y * k, w: c.w * k, h: c.h * k }, o = full ? exportSize(Math.round(sc.w), Math.round(sc.h), maxSide) : { w: Math.round(sc.w), h: Math.round(sc.h) };
     const b2: Bg = full && fmt === "jpeg" && bgRef.current.kind === "transparent" ? { kind: "color", color: "#ffffff" } : bgRef.current;
-    return { src: full ?? h.src, srcW: full ? h.nw : h.w, srcH: full ? h.nh : h.h, mask: h.mask, crop: sc, outW: Math.max(1, o.w), outH: Math.max(1, o.h), bg: b2, shadow };
-  }, [crop, pad, shadow, maxSide, fmt]);
+    return { src: full ? (tidy ? cleanPicture(full, h.nw, h.nh, h.mask) : full) : (tidy && (h.clean ??= cleanPicture(h.src, h.w, h.h, h.mask))) || h.src, srcW: full ? h.nw : h.w, srcH: full ? h.nh : h.h, mask: h.mask, crop: sc, outW: Math.max(1, o.w), outH: Math.max(1, o.h), bg: b2, shadow };
+  }, [crop, pad, shadow, tidy, maxSide, fmt]);
 
   const redraw = useCallback(() => {
     cancelAnimationFrame(raf.current);
-    raf.current = requestAnimationFrame(() => { const h = itemsRef.current[cur] && heavy.current.get(itemsRef.current[cur]!.id), c = canvas.current; if (!h || !c) return; const s = scene(h, null); if (s) drawScene(c, s, compare); });
+    raf.current = requestAnimationFrame(() => { const h = itemsRef.current[cur] && heavy.current.get(itemsRef.current[cur]!.id), c = canvas.current; if (!h || !c) return; const s = scene(h, null); if (s) drawScene(c, compare ? { ...s, src: h.src } : s, compare); });
   }, [cur, scene, compare]);
   useEffect(() => { redraw(); }, [redraw, bg, items, refineKey, tool]);
 
   /** Recomputes the final mask from the raw one: refine settings first, brush corrections on top. */
   const rebuild = useCallback((h: Heavy) => {
-    if (!h.raw || !h.paint) return; h.refined = refineAlpha(h.raw, h.w, h.h, refine); h.final = mergeAlpha(h.refined, h.paint.data); h.key = refineKey; paintMask(h.mask, h.final);
+    if (!h.raw || !h.paint) return; h.refined = refineAlpha(h.raw, h.w, h.h, refine); h.final = mergeAlpha(h.refined, h.paint.data); h.key = refineKey; paintMask(h.mask, h.final); h.clean = null;
   }, [refine, refineKey]);
+  const rebuildRef = useRef(rebuild); rebuildRef.current = rebuild;
   useEffect(() => { if (!hv || !hv.raw || hv.key === refineKey) return; const t = setTimeout(() => { rebuild(hv); redraw(); bump((n) => n + 1); }, 60); return () => clearTimeout(t); }, [refineKey, hv, rebuild, redraw]);
 
   const runQueue = useCallback(async () => {
@@ -71,14 +71,23 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
         const id = queue.current.shift()!, h = heavy.current.get(id); if (!h) continue;
         try {
           patch(id, { state: "loading", error: undefined });
-          await ensureModel(model, (f, text) => setDl({ f, text }));
-          setDl(null); patch(id, { state: "running" });
-          h.raw = await cutOut(h.src, h.w, h.h); h.paint = new PaintLayer(h.w, h.h); rebuild(h);
-          patch(id, { state: "done" });
-        } catch (e) { setDl(null); patch(id, { state: "error", error: friendly(e) }); }
+          const { alpha, used } = await cutOut(h.src, h.w, h.h, modeRef.current, (l) => { setDl(l); patch(id, { state: l ? "loading" : "running" }); });
+          if (!heavy.current.has(id)) continue;
+          h.raw = alpha; h.paint ??= new PaintLayer(h.w, h.h); rebuildRef.current(h);   // brush strokes survive a change of mode
+          patch(id, { state: "done", used }); if (used.model.id === "compact" && !fellBack.current && !(await readDevice()).phone) { fellBack.current = true; toast("The better model could not be used, so a small one did this. Pick a mode to try again."); }
+        } catch (e) {
+          setDl(null); if ((e as Error).message === CANCELLED) { if (queue.current.includes(id)) continue; }
+          patch(id, h.raw ? { state: "done" } : { state: "error", error: friendly(e) }); if (h.raw) toast(friendly(e));
+        }
       }
     } finally { running.current = false; }
-  }, [model, patch, rebuild]);
+  }, [patch, toast]);
+  /** A new mode redoes the picture on screen and everything still waiting. Finished pictures keep what they have. */
+  const setMode = (m: BgMode) => {
+    const small = (i?: Item) => !phone && i?.used?.model.id === "compact"; if (m === modeRef.current && !small(it)) return; forgetFailures(); fellBack.current = false; modeRef.current = m; setModeState(m); try { localStorage.setItem(LS, m); } catch { /* blocked */ }
+    const again = itemsRef.current.filter((i, n) => n === cur || i.state !== "done").map((i) => i.id); if (!again.length) return;
+    queue.current = again; again.forEach((id) => patch(id, { state: "idle", error: undefined })); shutdown(); void runQueue();
+  };
 
   const add = useCallback(async (files: File[]) => {
     setError(null); const notes: string[] = [], fresh: Item[] = [];
@@ -90,7 +99,7 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
         const bmp = await createImageBitmap(f, { imageOrientation: "from-image" }), ws = workSize(bmp.width, bmp.height);
         const src = document.createElement("canvas"); src.width = ws.w; src.height = ws.h; const g = src.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, ws.w, ws.h); bmp.close();
         const mask = document.createElement("canvas"); mask.width = ws.w; mask.height = ws.h;
-        const id = nextId++; heavy.current.set(id, { blob: f, nw: Math.round(ws.w / ws.k), nh: Math.round(ws.h / ws.k), w: ws.w, h: ws.h, src, raw: null, refined: null, final: null, paint: null, mask, key: "" });
+        const id = nextId++; heavy.current.set(id, { blob: f, nw: Math.round(ws.w / ws.k), nh: Math.round(ws.h / ws.k), w: ws.w, h: ws.h, src, raw: null, refined: null, final: null, paint: null, mask, key: "", clean: null });
         fresh.push({ id, name: f.name || "pasted-image.png", thumb: URL.createObjectURL(f), state: "idle" });
       } catch { notes.push(`${f.name} could not be opened. HEIC and some other formats are not supported by browsers: convert it to JPG first.`); }
     }
@@ -115,8 +124,8 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
   };
   const down = (e: React.PointerEvent) => { if (!tool || !hv?.paint || it?.state !== "done") return; e.currentTarget.setPointerCapture(e.pointerId); const p = toWork(e); hv.paint.begin(); drawing.current = { x: p.x, y: p.y }; touch(p.x, p.y, p.x, p.y); };
   const move = (e: React.PointerEvent) => { if (!tool) return; const p = toWork(e); setCursor({ x: e.clientX - p.r.left, y: e.clientY - p.r.top }); if (drawing.current) { touch(drawing.current.x, drawing.current.y, p.x, p.y); drawing.current = { x: p.x, y: p.y }; } };
-  const up = () => { if (!drawing.current) return; drawing.current = null; hv?.paint?.end(); bump((n) => n + 1); };
-  const undo = (redo = false) => { if (!hv?.paint || !hv.refined || !hv.final) return; if (redo ? hv.paint.redo() : hv.paint.undo()) { mergeInto(hv); paintMask(hv.mask, hv.final); redraw(); bump((n) => n + 1); } };
+  const up = () => { if (!drawing.current) return; drawing.current = null; hv?.paint?.end(); if (hv) hv.clean = null; redraw(); bump((n) => n + 1); };
+  const undo = (redo = false) => { if (!hv?.paint || !hv.refined || !hv.final) return; if (redo ? hv.paint.redo() : hv.paint.undo()) { mergeInto(hv); paintMask(hv.mask, hv.final); hv.clean = null; redraw(); bump((n) => n + 1); } };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement; if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) && (t as HTMLInputElement).type !== "range") return; const mod = e.metaKey || e.ctrlKey;
@@ -150,33 +159,35 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
   };
   const pickPhoto = async (f?: File) => { if (!f) return; try { setPhoto(await createImageBitmap(f)); setKind("image"); } catch { toast("That picture could not be opened"); } };
 
+  const ready = it?.state === "done";
   if (!items.length) return (
     <div className="st st-empty">
       <div className="st-hero">
         <h1 className="page-title">{heading ?? "Background Remover"}</h1>
         <p className="muted">{blurb ?? "Cut the background out of a photo in one click. It runs on your device, so your pictures are never uploaded."}</p>
         <DropZone accept="image/*" title="Drop pictures to remove the background" hint="JPG · PNG · WebP" onFiles={(f) => void add(f)} />
-        <ModelPick model={model} setModel={setModel} />
+        <ModePick mode={mode} setMode={setMode} phone={phone} />
         <p className="ocr-tip"><kbd className="kbd">{/Mac/.test(navigator.platform) ? "⌘" : "Ctrl"}</kbd> <kbd className="kbd">V</kbd> pastes a picture from your clipboard.</p>
         {error && <div className="notice err" role="alert"><div><div style={{ fontWeight: 500 }}>That didn’t work</div><pre>{error}</pre></div></div>}
       </div>
     </div>
   );
 
-  const ready = it?.state === "done", many = items.filter((i) => i.state === "done").length > 1;
+  const many = items.filter((i) => i.state === "done").length > 1;
   const s0 = hv && ready ? scene(hv, null) : null, shown = s0 ? { w: s0.outW, h: s0.outH } : { w: hv?.w ?? 1, h: hv?.h ?? 1 };
   return (
     <div className="st bgr">
       <div className="st-bar ocr-bar">
-        <ModelPick model={model} setModel={(m) => { setModel(m); for (const i of items) if (i.state === "error") { queue.current.push(i.id); } void runQueue(); }} compact />
+        <ModePick mode={mode} setMode={setMode} phone={phone} compact />
+        {ready && it?.used && <span className="bgr-used" title={it.used.provider === "webgpu" ? "Made on your graphics card" : "Made on your processor"}>{it.used.model.name} model</span>}
         <span className="ocr-sp" />
         <button className="icon-btn" aria-label="Undo" title="Undo (Ctrl Z)" disabled={!hv?.paint?.canUndo} onClick={() => undo()}><SIcon name="undo" /></button>
         <button className="icon-btn" aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled={!hv?.paint?.canRedo} onClick={() => undo(true)}><SIcon name="redo" /></button>
         <button className="btn btn-secondary btn-sm" aria-pressed={compare} disabled={!ready} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)} onKeyDown={(e) => e.key === " " && setCompare(true)} onKeyUp={() => setCompare(false)} title="Hold to see the original">Hold to compare</button>
         <label className="ocr-field"><span>Zoom</span><select className="select" value={zoom} onChange={(e) => setZoom(+e.target.value)}>{[1, 1.5, 2, 3, 4].map((z) => <option key={z} value={z}>{z === 1 ? "Fit" : `${z * 100}%`}</option>)}</select></label>
-        <button className="btn btn-ghost btn-sm" onClick={() => { shutdown(); queue.current = []; for (const i of items) URL.revokeObjectURL(i.thumb); heavy.current.clear(); setItems([]); setCur(0); setTool(null); }}>Start over</button>
+        <button className="btn btn-ghost btn-sm" onClick={() => { queue.current = []; shutdown(); for (const i of items) URL.revokeObjectURL(i.thumb); heavy.current.clear(); itemsRef.current = []; setItems([]); setCur(0); setTool(null); }}>Start over</button>
       </div>
-      {dl && <div className="ocr-note" role="status"><span>{dl.text ?? `Downloading the ${model === "best" ? "44 MB" : "4.5 MB"} model, once`}</span><div className="progress" aria-hidden="true"><i style={{ width: `${Math.round(dl.f * 100)}%` }} /></div><small>{Math.round(dl.f * 100)}%</small></div>}
+      {dl && <div className="ocr-note" role="status"><span>{dl.status ?? `Downloading the ${dl.choice.model.name} model once, ${Math.round(dl.choice.model.bytes / 1048576)} MB. Your pictures stay here.`}</span><div className="progress" aria-hidden="true"><i style={{ width: `${Math.round(dl.fraction * 100)}%` }} /></div><small>{Math.round(dl.fraction * 100)}%</small>{dl.choice.model.id === "full" && !dl.status && <button className="btn btn-ghost btn-sm" onClick={() => setMode("lite")}>Use Lite instead</button>}</div>}
       {error && <div className="notice err st-err" role="alert"><div><pre>{error}</pre></div><button className="btn btn-ghost btn-sm" onClick={() => setError(null)}>Dismiss</button></div>}
       <div className="bgr-body">
         <aside className="ocr-pages" aria-label="Pictures">
@@ -220,7 +231,8 @@ export function BgEditor({ heading, blurb }: { heading?: string; blurb?: string 
             <Range label="Cutoff" value={Math.round(refine.cutoff * 100)} min={10} max={90} step={1} onChange={(v) => setRefine({ ...refine, cutoff: v / 100 })} suffix="%" />
             <Range label="Softness" value={Math.round(refine.softness * 100)} min={0} max={100} step={1} onChange={(v) => setRefine({ ...refine, softness: v / 100 })} suffix="%" />
             <Range label="Grow or shrink" value={refine.shift} min={-6} max={6} step={1} onChange={(v) => setRefine({ ...refine, shift: v })} suffix=" px" />
-            <button className="btn btn-ghost btn-sm" onClick={() => setRefine(DEFAULT_REFINE)}>Reset edges</button>
+            <label className="checkrow" title="Takes the old background’s tint out of hair and soft edges"><input type="checkbox" checked={tidy} onChange={(e) => setTidy(e.target.checked)} />Clean edge colour</label>
+            <button className="btn btn-ghost btn-sm" onClick={() => { setRefine(DEFAULT_REFINE); setTidy(true); }}>Reset edges</button>
           </Section>
           <Section title="Save">
             <label className="checkrow"><input type="checkbox" checked={crop} onChange={(e) => setCrop(e.target.checked)} />Crop to the subject</label>
@@ -246,12 +258,12 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 function Range({ label, value, min, max, step, onChange, suffix = "" }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; suffix?: string }) {
   return <label className="bgr-range"><span>{label}<b className="mono">{value}{suffix}</b></span><input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} /></label>;
 }
-function ModelPick({ model, setModel, compact }: { model: BgModel["id"]; setModel: (m: BgModel["id"]) => void; compact?: boolean }) {
-  const m = BG_MODELS.find((x) => x.id === model)!;
+function ModePick({ mode, setMode, phone, compact }: { mode: BgMode; setMode: (m: BgMode) => void; phone: boolean; compact?: boolean }) {
+  if (phone) return compact ? null : <p className="muted bgr-note">Phones use a small 42 MB model. On a computer you get finer edges.</p>;
   return (
     <div className="bgr-model">
-      <div className="seg" role="group" aria-label="Quality">{BG_MODELS.map((x) => <button key={x.id} aria-pressed={model === x.id} onClick={() => setModel(x.id)}>{x.name}</button>)}</div>
-      {!compact && <p className="muted bgr-note">{m.blurb}</p>}
+      <div className="seg" role="group" aria-label="Quality">{BG_MODES.map((x) => <button key={x.id} title={x.blurb} aria-pressed={mode === x.id} onClick={() => setMode(x.id)}>{x.name}</button>)}</div>
+      {!compact && <p className="muted bgr-note">{BG_MODES.find((x) => x.id === mode)!.blurb}</p>}
     </div>
   );
 }

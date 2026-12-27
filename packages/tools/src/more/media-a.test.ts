@@ -259,6 +259,7 @@ describe("Waveform and spectrogram", () => {
     const s = await run(audioSpectrogram, { files: [f] }, defaults(audioSpectrogram));
     expect(s.files![0]!.name).toBe("s-spectrogram.png"); expect(s.text).toMatch(/1000\.\d Hz/);
     await expect(run(audioSpectrogram, { files: [file("t.wav", wavOf(sine(1000, 0.001)))] }, defaults(audioSpectrogram))).rejects.toThrow(/too short/);
+    for (const t of [waveformViewer, audioSpectrogram]) { const m = await run(t, { files: [file("bad.mp3", new Uint8Array(40), "audio/mpeg"), f] }, defaults(t)); expect(m.files).toHaveLength(1); expect(m.text).toContain("bad.mp3"); }
     await expect(run(waveformViewer, {})).rejects.toThrow(ToolError);
   });
 });

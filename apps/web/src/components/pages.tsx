@@ -1,4 +1,5 @@
 "use client";
+import { openFeedback } from "@/lib/feedback";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Category, ToolDefinition } from "@flick/core";
@@ -63,7 +64,7 @@ export function AllTools() {
         <h1 className="pixel">{tools.length} tools. For every file.</h1>
         <p>PDFs, images, code and data. Free, no sign-up, and nothing ever gets uploaded.</p>
         <label className="tx-search"><PixelIcon name="search" size={20} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you need to do?" aria-label="Search tools" autoComplete="off" /><span className="btn">Find a tool</span></label>
-        <div className="tx-trust"><div><b>Nothing is uploaded.</b>There is no server to send it to.</div><div><b>No sign-up, no limits.</b>Open a tool and get on with it.</div><div><b>Works offline.</b>Your device does all the work.</div></div>
+        <div className="tx-trust"><div><b>Nothing is uploaded.</b>Your files never leave your device.</div><div><b>No sign-up, no limits.</b>Open a tool and get on with it.</div><div><b>Works offline.</b>Your device does all the work.</div></div>
       </header>
       {found ? (
         <section className="tx-group" aria-live="polite"><h2>{found.length} {found.length === 1 ? "match" : "matches"}<small>for “{q}”</small></h2>
@@ -122,9 +123,10 @@ export function Settings() {
         {ctxMsg && <div className="notice" role="status"><span>{ctxMsg}</span></div>}
       </section>}
       {canHaptic && <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Haptic feedback</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Feels the wheel on your trackpad.</div></div><button role="switch" aria-checked={haptics} className="switch" aria-label="Haptic feedback" onClick={() => hapticsStore.set(!haptics)} /></div></section>}
+      <section className="card stack gap-3"><div className="row-flex between gap-4 wrap"><div><div style={{ fontWeight: 500 }}>Feedback</div><div className="faint" style={{ fontSize: "var(--t-sm)" }}>Tell us what broke or what you’d like next. You can add screenshots.</div></div><button className="btn btn-secondary" onClick={openFeedback}>Send feedback</button></div></section>
       <section className="card stack gap-3">
         <div style={{ fontWeight: 500 }}>Your data</div>
-        <p className="muted" style={{ fontSize: "var(--t-sm)" }}>Favorites, recent tools, saved workflows and these settings are stored in this browser only. Files you open are processed in memory and are never saved or sent anywhere.</p>
+        <p className="muted" style={{ fontSize: "var(--t-sm)" }}>Favorites, recent tools, saved workflows and these settings are stored in this browser only. Files you open are processed in memory and are never saved or sent anywhere. Feedback is sent only when you press Send.</p>
         <div><button className="btn btn-secondary" onClick={() => setConfirm(true)}>Clear local data…</button></div>
       </section>
       {confirm && <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(false)} style={{ alignItems: "center", paddingTop: 0 }}><div className="dialog stack gap-4" role="dialog" aria-modal="true" aria-label="Clear local data"><h2 className="section-title">Clear local data?</h2><p className="muted">This removes favorites, recent tools, saved workflows and settings from this device. It can’t be undone.</p><div className="row-flex gap-2" style={{ justifyContent: "flex-end" }}><button className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button><button className="btn" style={{ background: "var(--danger)", color: "#fff" }} onClick={clearAllLocalData}>Clear data</button></div></div></div>}

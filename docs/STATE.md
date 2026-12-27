@@ -1,5 +1,5 @@
 # STATE: Flick
-Updated: 2026-12-23 (T-38, the wheel for everything).
+Updated: 2026-12-27 (T-41, background remover models).
 
 ## Read order (new agent: do this first)
 1. This file  2. `docs/SPEC.md`  3. `docs/DESIGN.md` (frontend only)  4. only the code the ticket touches
@@ -56,7 +56,10 @@ Updated: 2026-12-23 (T-38, the wheel for everything).
 | T-35 | 14 PDF keyword pages; drag-to-reorder files, page-wide drop overlay, magnetic dropzone icon; growth plan + backlog in `docs/GROWTH.md` | fe+seo | done, browser-tested (7 e2e) | – | main |
 | T-36 | 10 long-tail tools + 13 keyword pages (compress to KB, passport photo, GST, HRA, PAN, GSTIN, Luhn, text tools) | be+seo | done, browser-tested (3 e2e) | – | main |
 | T-37 | Tool pages: input left, result right from 1100px (sticky, empty state); roomier spacing; pointer cursor on every clickable row; resume/invoice spacing | fe | done, browser-tested (3 e2e, axe clean) | – | main |
-| T-38 | Wheel for everything: system wheel, regrouped file wheels, 3 looks, native Mac moves, 16 tools (`docs/WHEEL.md`) | all | done in code, uncommitted; browser and unit tested; native moves NOT hand-tested; Windows UNVERIFIED | – | working tree |
+| T-38 | Wheel for everything: system wheel, regrouped file wheels, 3 looks, native Mac moves, 16 tools (`docs/WHEEL.md`) | all | done, merged; browser and unit tested; hand-tested on a Mac: opening the wheel, Left half, Pick a colour, Battery; other native moves NOT hand-tested; Windows UNVERIFIED | – | main |
+| T-39 | Audit: 368 text and data tools run on odd input, file/PDF/media code read, SEO copy for 16 tools, wheel and UI review | all | done | T-38 | main |
+| T-40 | Feedback form to a private Discord channel (`docs/FEEDBACK.md`) | web, desktop | done in code; one real message delivered from a Mac; the deployed site and the desktop app UNVERIFIED | – | main |
+| T-41 | Background remover on BiRefNet with Auto, Lite and Full, fallbacks, second look, clean edge colour | web, desktop | done in code; checked in one Chromium browser on an M4 Mac with and without its graphics card; Safari, Firefox, Windows, phones and the desktop app UNVERIFIED | – | main |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
@@ -73,7 +76,7 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 - 2026-12-06: Cmd+Q closes only the Flick window; the wheel and shortcut keep running. Cmd+Alt+Q or tray "Quit Flick and the wheel" stops everything. All windows hide instead of closing.
 - 2026-12-06: Tools run in a Worker except `MAIN_THREAD_IDS` (browser-info and anything accepting SVG), which need the DOM.
 
-- 2026-12-10: Heavy assets (OCR engine and 26 language models, ONNX runtime and two segmentation models) are served from this site under `/ocr` and `/bg`, copied or downloaded (SHA-256 pinned) by `scripts/copy-*-assets.mjs` at predev/prebuild and git-ignored. The two models are 44 MB (split in two files) and 4.5 MB. Build needs network once for the models (`.cache/models`); `REQUIRE_MODELS=1` makes a missing model fail the build.
+- 2026-12-10: Heavy assets (OCR engine and 26 language models, ONNX runtime and the small segmentation model) are served from this site under `/ocr` and `/bg`, copied or downloaded (SHA-256 pinned) by `scripts/copy-*-assets.mjs` at predev/prebuild and git-ignored. That model is 44 MB, split in two files. Changed 2026-12-27: the BiRefNet models (94 and 451 MB) are too big for this and come from Hugging Face at a pinned revision, checked by SHA-256 (T-41). Build needs network once for the models (`.cache/models`); `REQUIRE_MODELS=1` makes a missing model fail the build.
 - 2026-12-10: Resume and invoice share a layout engine whose drawing commands feed both the on-screen SVG preview and the PDF export (`packages/tools/src/docs`). Fonts: Noto Sans and Noto Sans Devanagari (OFL) in `apps/web/public/fonts/noto`. Characters outside those fonts are reported, not dropped.
 - 2026-12-10: Studio tools get `{preset, heading, blurb}` from `StudioFor` so keyword pages can preselect (the Hindi OCR page selects Hindi).
 - 2026-12-10: Media tools (`media-a`, `media-b`) run on the main thread: a Worker has no `<video>`, MediaRecorder or Web Audio.
@@ -102,8 +105,16 @@ Pivot done: file-first experience. Landing page `/` (Dusk-style layout, own asse
 - Details for users and flow: `docs/DESKTOP.md` section "Releasing and auto-update".
 
 
+## Left to do (2026-12-25, the audit)
+- Not or barely reviewed: `images-b*`, `media-a-dsp`, `media-b-gif`, `image-quant`, `stream-*`, `system_win.rs`, most of `main.swift` and `lib.rs`. Partly: `image`, `pdf-a`, `pdf-b`, `images-a`, `media-a`.
+- Compress PDF returns the original, metadata included, when it cannot make the file smaller, even with "Remove metadata" on (it says so).
+- GST with an odd number of paise splits unevenly between CGST and SGST: a product decision.
+- Thread Splitter takes about 5 s on one 100,000-character word.
+- The wheel ignores folders and files over 512 MB without saying so. A failed hand-over to the main window can open a tool empty.
+- A deep link can still load any local file into the wheel, without running anything. On Windows, check that a `\\server\share` path cannot trigger a network login.
+
 ## Left to do (2026-12-23, the wheel)
-- Hand-test on a Mac, with the packaged app: every system move, the Accessibility, Screen Recording, Microphone and Speech prompts, and refusing each one. None was run for real, because they change the computer. Only the helper's self-test, app list, text recognition and transcription were.
+- Hand-test on a Mac, with the packaged app: every system move, the Accessibility, Screen Recording, Microphone and Speech prompts, and refusing each one. Opening the wheel, Left half, Pick a colour and Battery were confirmed on a Mac (2026-12-23); the rest were not.
 - Translation was never run for real: no language pack was installed.
 - Windows: `system_win.rs` was not even compiled here (no Windows target installed). Let CI build it, then test each move.
 - Linux has no system moves; its wheel shows the choices that need none.

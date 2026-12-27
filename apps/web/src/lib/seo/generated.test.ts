@@ -7,12 +7,14 @@ import { getTool } from "../catalog";
 
 const VERCEL = new URL("../../../vercel.json", import.meta.url), DATES = new URL("./lastmod.json", import.meta.url);
 const read = (u: URL, empty: string) => { try { return readFileSync(u, "utf8"); } catch { return empty; } };
+/** Every address on the site ends in a slash; the function in api/feedback.ts does not. */
+const FEEDBACK = { source: "/api/feedback/", destination: "/api/feedback" };
 const update = !!process.env.UPDATE_SEO;
 type Dates = Record<string, [hash: string, date: string]>;
 
 describe("generated SEO files", () => {
   it("vercel.json redirects every tool address that has a keyword page", () => {
-    const want = JSON.stringify({ redirects: redirects() }, null, 1) + "\n";
+    const want = JSON.stringify({ rewrites: [FEEDBACK], redirects: redirects() }, null, 1) + "\n";
     if (update) writeFileSync(VERCEL, want);
     expect(read(VERCEL, ""), "run: pnpm --filter @flick/web gen:seo").toBe(want);
   });

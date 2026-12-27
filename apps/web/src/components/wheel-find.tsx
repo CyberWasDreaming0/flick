@@ -33,9 +33,9 @@ export function WheelFind({ start, actions, kind, count, onPick, onTool, onClose
   };
   return (
     <div className="wheel-find" role="dialog" aria-label="Search the wheel" onKeyDown={key}>
-      <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search moves and tools" aria-label="Search moves and tools" role="combobox" aria-expanded="true" aria-controls="wheel-found" autoComplete="off" spellCheck={false} />
+      <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search moves and tools" aria-label="Search moves and tools" role="combobox" aria-expanded="true" aria-controls="wheel-found" aria-activedescendant={rows[sel] ? `wheel-found-${sel}` : undefined} autoComplete="off" spellCheck={false} />
       {rows.length ? <ul id="wheel-found" role="listbox" aria-label="Results" ref={list}>{rows.map((r, i) => (
-        <li key={r.key} role="presentation"><button type="button" role="option" aria-selected={i === sel} tabIndex={-1} onMouseMove={() => setSel(i)} onClick={r.go}>
+        <li key={r.key} role="presentation"><button type="button" role="option" id={`wheel-found-${i}`} aria-selected={i === sel} tabIndex={-1} onMouseMove={() => setSel(i)} onClick={r.go}>
           {WHEEL_ICONS[r.icon] ? <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d={WHEEL_ICONS[r.icon]} /></svg> : <PixelIcon name={pixelOf(r.icon)} size={18} />}<span>{r.label}</span><small>{r.hint}</small></button></li>))}</ul>
         : <p>{kind === "system" ? "Nothing matches that." : "No move for this kind of file matches that."}</p>}
     </div>

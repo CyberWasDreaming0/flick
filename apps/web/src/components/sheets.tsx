@@ -96,11 +96,11 @@ function BeforeAfter({ before, after, busy, afterText, afterNote }: { before: Bl
 const EXT: Record<string, string> = { "json-formatter": ".json", "json-to-csv": ".csv", "csv-to-json": ".json", "yaml-json": ".yaml", "base64": ".txt" };
 function ResultView({ out, inputBytes, onChain, onClose, name, toolId, srcPath }: { out: ToolOutput; inputBytes: number; onChain: (f: FileInput[]) => void; onClose: () => void; name?: string; toolId?: string; srcPath?: string }) {
   const textFile = out.text && !(out.files?.length) ? { name: `${(name ?? "result").replace(/\.[^.]+$/, "")}${EXT[toolId ?? ""] ?? ".txt"}`, mime: "text/plain", bytes: new TextEncoder().encode(out.text) } : null;
-  const files = out.files?.length ? out.files : textFile ? [textFile] : [], [saved, setSaved] = useState("");
+  const files = out.files?.length ? out.files : textFile ? [textFile] : [], [saved, setSaved] = useState(""), saving = useRef(false);
   const total = files.reduce((s, f) => s + f.bytes.length, 0), delta = inputBytes ? Math.round((1 - total / inputBytes) * 100) : 0;
   const save = async (f: OutputFile) => { try { await downloadOutput(f); setSaved(`Saved ${f.name}`); } catch (e) { setSaved(errMsg(e)); } };
   const beside = !!srcPath && !!desktop();
-  const saveBeside = async () => { try { const paths: string[] = []; for (const f of files) paths.push(await saveNextTo(srcPath!, f.name, f.bytes)); setSaved(`Saved next to the original: ${paths.map((p) => p.split(/[\\/]/).pop()).join(", ")}`); } catch (e) { setSaved(errMsg(e)); } };
+  const saveBeside = async () => { if (saving.current) return; saving.current = true; try { const paths: string[] = []; for (const f of files) paths.push(await saveNextTo(srcPath!, f.name, f.bytes)); setSaved(`Saved next to the original: ${paths.map((p) => p.split(/[\\/]/).pop()).join(", ")}`); } catch (e) { setSaved(errMsg(e)); } finally { saving.current = false; } };
   const meta = Object.entries(out.meta ?? {}).filter(([k]) => !["swatches", "before", "after", "saved", "done"].includes(k));
   return (
     <div className="rcard">

@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { searchPopular } from "@/lib/popular";
 import { PixelIcon } from "./pixel";
+import { openFeedback } from "@/lib/feedback";
 import { useEscape } from "./app";
 import { CATEGORY_META, categories, tools, toolIcon } from "@/lib/catalog";
 import { favoritesStore, recentStore } from "@/lib/store";
@@ -16,6 +17,7 @@ const NAV: Item[] = [
   { key: "nav-fav", label: "Favorites", hint: "Go to", icon: "star", href: "/favorites/", group: "Go to" },
   { key: "nav-set", label: "Settings", hint: "Go to", icon: "settings", href: "/settings/", group: "Go to" },
 ];
+const FEEDBACK: Item = { key: "feedback", label: "Send feedback", hint: "Report a problem or share an idea", icon: "chat", href: "", group: "Go to" };
 
 export function Palette({ onClose, mod, launcher = false, onNavigate }: { onClose: () => void; mod: string; launcher?: boolean; onNavigate?: (href: string) => void }) {
   const router = useRouter();
@@ -26,21 +28,22 @@ export function Palette({ onClose, mod, launcher = false, onNavigate }: { onClos
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   const items = useMemo<Item[]>(() => {
+    const nav = launcher ? NAV : [...NAV, FEEDBACK];   // the launcher window is too small for the form
     const toItem = (t: (typeof tools)[number], group: string): Item => ({ key: `${group}-${t.id}`, label: t.name, hint: CATEGORY_META[t.category].name, icon: toolIcon(t), href: `/tools/${t.id}/`, group });
     if (!q.trim()) {
       const byId = (ids: string[], g: string) => ids.map((id) => tools.find((t) => t.id === id)).filter(Boolean).slice(0, 5).map((t) => toItem(t!, g));
       const seen = new Set<string>();
       const first = [...byId(recent, "Recent"), ...byId(favs, "Favorites")].filter((i) => !seen.has(i.href) && seen.add(i.href));
-      return [...first, ...NAV, ...categories.map((c): Item => ({ key: `c-${c}`, label: CATEGORY_META[c].name, hint: "Category", icon: CATEGORY_META[c].icon, href: `/c/${c}/`, group: "Categories" }))];
+      return [...first, ...nav, ...categories.map((c): Item => ({ key: `c-${c}`, label: CATEGORY_META[c].name, hint: "Category", icon: CATEGORY_META[c].icon, href: `/c/${c}/`, group: "Categories" }))];
     }
     const found = searchPopular(tools, q, 30).map((t) => toItem(t, "Tools"));
-    const nav = NAV.filter((n) => n.label.toLowerCase().includes(q.trim().toLowerCase()));
-    return [...found, ...nav];
-  }, [q, recent, favs]);
+    const hits = nav.filter((n) => n.label.toLowerCase().includes(q.trim().toLowerCase()));
+    return [...found, ...hits];
+  }, [q, recent, favs, launcher]);
 
   useEffect(() => setSel(0), [q]);
   useEffect(() => { listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel]);
-  const go = (i?: Item) => { if (!i) return; if (onNavigate) { onNavigate(i.href); return; } onClose(); router.push(i.href); };
+  const go = (i?: Item) => { if (!i) return; if (i === FEEDBACK) { onClose(); openFeedback(); return; } if (onNavigate) { onNavigate(i.href); return; } onClose(); router.push(i.href); };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(items.length - 1, s + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }

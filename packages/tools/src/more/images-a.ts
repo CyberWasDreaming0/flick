@@ -376,16 +376,19 @@ export const imageColorExtractor = defineTool({
   description: "List the dominant colours of one or more images as HEX codes.", keywords: ["dominant colors", "extract colors", "hex", "swatches", "image colors"],
   accepts: { ...IMG, max: 10 }, processing: "local", needsBrowser: true,
   options: [numOpt("count", "Colours per image", 5, 2, 16), { kind: "boolean", key: "share", label: "Show how much of the image each covers", default: false }],
-  async run(input, o) {
-    const fs = need(input), blocks: string[] = [];
+  async run(input, o, ctx) {
+    const fs = need(input), blocks: string[] = [], errors: string[] = [];
     let first: string[] = [];
     for (const f of fs) {
-      const pal = await paletteOf(f, Math.round(num(o, "count", 2, 16)));
+      throwIfAborted(ctx);
+      let pal: Awaited<ReturnType<typeof paletteOf>>;
+      try { pal = await paletteOf(f, Math.round(num(o, "count", 2, 16))); } catch (e) { errors.push((e as Error).message); continue; }
       if (!first.length) first = pal.map((p) => p.hex);
       const body = pal.map((p) => (optB(o, "share") ? `${p.hex}  ${Math.round(p.share * 100)}%` : p.hex)).join("\n");
       blocks.push(fs.length > 1 ? `${f.name}\n${body}` : body);
     }
-    return { text: blocks.join("\n\n"), meta: { swatches: first.join(","), colours: first.length } };
+    if (!blocks.length) throw new ToolError(errors.join("\n"));
+    return { text: [...blocks, ...(errors.length ? [`Some files were skipped:\n${errors.join("\n")}`] : [])].join("\n\n"), meta: { swatches: first.join(","), colours: first.length } };
   },
 });
 export const paletteFromImage = defineTool({

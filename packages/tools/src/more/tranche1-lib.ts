@@ -277,7 +277,7 @@ export function scanPiiSpans(text: string, only?: ReadonlySet<PiiKind>): PiiSpan
   for (const m of text.matchAll(/(?<![\d-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\d-])/g)) { const d = m[0].replace(/\D/g, ""), a = m.index!, b = a + m[0].length; if (verhoeffValid(d) && free(a, b)) add("Aadhaar", a, b, d, mask(d), true); }
   for (const m of text.matchAll(/\b[A-Z]{5}\d{4}[A-Z]\b/g)) if (checkPan(m[0]).valid) add("PAN", m.index!, m.index! + 10, m[0], mask(m[0]));
   for (const m of text.matchAll(/\b[A-Z]{4}0[A-Z0-9]{6}\b/g)) add("IFSC", m.index!, m.index! + 11, m[0], m[0].slice(0, 4) + "•••••" + m[0].slice(-2));
-  for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) add("Email", m.index!, m.index! + m[0].length, m[0].toLowerCase(), maskEmail(m[0]));
+  for (const m of text.matchAll(/(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) add("Email", m.index!, m.index! + m[0].length, m[0].toLowerCase(), maskEmail(m[0]));
   for (const m of text.matchAll(/(?<![\d])(?:\+?91[ -]?)?[6-9]\d{4}[ -]?\d{5}(?![\d])/g)) { const d = m[0].replace(/\D/g, ""), a = m.index!, b = a + m[0].length; if ((d.length === 10 || d.length === 12) && free(a, b)) add("Phone", a, b, d.slice(-10), mask(d.slice(-10))); }
   return out.sort((x, y) => x.start - y.start);
 }

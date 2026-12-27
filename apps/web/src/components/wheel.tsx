@@ -99,7 +99,7 @@ export function Wheel({ items, center, active, onActive, onPick, onDropOn, size 
   const rm = (R_OUT + R_IN) / 2;
   return (
     <div ref={root} className="wheel" data-style={style} data-material={look.material} data-tone={tone} data-dragging={dragging ? "true" : "false"}
-      style={{ width: size, height: size, ["--w-accent" as string]: look.accent, ["--w-on-accent" as string]: onColor(look.accent) }} role="menu" aria-label="Actions for this file"
+      style={{ width: size, height: size, ["--w-accent" as string]: look.accent, ["--w-on-accent" as string]: onColor(look.accent) }} role="menu" aria-label={preview?.logo ? "Actions for this computer" : "Actions for this file"}
       onPointerMove={(e) => { select(e); lean(e); glow(e); }} onPointerLeave={() => { aim.current = null; root.current?.style.setProperty("--mx", "0px"); root.current?.style.setProperty("--my", "0px"); }}>
       <div className="wheel-glass" aria-hidden />
       {inked && <WheelInk mode={dial ? "dial" : "dither"} size={size} n={n} active={active} aim={aim} accent={look.accent} tone={tone} />}

@@ -34,7 +34,7 @@ export interface Found extends Rect { kind: string; masked: string }
 const EXTRA: [string, RegExp][] = [
   ["Email", /[A-Za-z0-9._%+-]+\s?@\s?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g],
   ["Secret key", /\b(?:sk|pk|rk|ghp|gho|github_pat|xox[abp]|AKIA|AIza|glpat)[-_A-Za-z0-9]{12,}/g],
-  ["Card number", /(?<!\d)\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{2,4}(?!\d)/g],
+  ["Card number", /(?<!\d)(?:\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{2,4}|3\d{3}[ -]?\d{6}[ -]?\d{5})(?!\d)/g],
   ["IBAN", /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b/g],
   ["Social Security number", /(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])/g],
   ["Phone", /(?<![\d.])(?:\+\d{1,3}[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\d-])|(?<!\d)\+\d{1,3}(?:[ .-]?\d{2,5}){2,5}(?!\d)/g],
@@ -45,7 +45,7 @@ const hide = (s: string) => (s.length <= 4 ? "••••" : `${s.slice(0, 2)}$
 export function findPrivate(words: WordBox[], pad = 0.18): Found[] {
   const starts: number[] = []; let text = ""; for (const w of words) { starts.push(text.length); text += w.text + " "; }
   const spans: { kind: string; start: number; end: number }[] = scanPiiSpans(text).map((s) => ({ kind: s.kind, start: s.start, end: s.end }));
-  for (const [kind, re] of EXTRA) for (const m of text.matchAll(re)) { const start = m.index!, end = start + m[0].length; if (!spans.some((s) => s.start < end && s.end > start)) spans.push({ kind, start, end }); }
+  for (const [kind, re] of EXTRA) for (const m of text.matchAll(re)) { const start = m.index!, end = start + m[0].length; const near = spans.find((s) => s.start < end && s.end > start); if (near) { near.start = Math.min(near.start, start); near.end = Math.max(near.end, end); } else spans.push({ kind, start, end }); }
   const out: Found[] = [];
   for (const s of spans.sort((a, b) => a.start - b.start)) {
     const hit = words.filter((w, i) => starts[i]! < s.end && starts[i]! + w.text.length > s.start), rows: WordBox[][] = [];

@@ -20,7 +20,7 @@ Your files are processed on your device. Nothing is uploaded and there are no ac
 - **LaTeX on desktop** needs a TeX distribution: [MacTeX/TeX Live](https://tug.org/texlive/), [MiKTeX](https://miktex.org) or [TinyTeX](https://yihui.org/tinytex/).
 
 ## Privacy
-Files are read and processed on your device. The website counts page views with a cookie-free, Do-Not-Track-respecting analytics script and never sends file data. Every tool says whether it runs locally.
+Files are read and processed on your device. The website counts page views with a cookie-free, Do-Not-Track-respecting analytics script and never sends file data. The feedback form sends only what you type and attach, when you press Send. Every tool says whether it runs locally.
 
 ## Run it from source
 ```sh
@@ -32,6 +32,8 @@ pnpm --filter @flick/desktop tauri dev  # desktop app (needs Rust + platform dep
 pnpm --filter @flick/desktop tauri build
 ```
 Requirements: Node 24, pnpm, and for the desktop app [Rust](https://rustup.rs) plus [Tauri's prerequisites](https://tauri.app/start/prerequisites/).
+
+No settings are needed. To host your own copy or switch on the feedback form, see [`apps/web/.env.example`](apps/web/.env.example) and [`docs/FEEDBACK.md`](docs/FEEDBACK.md).
 
 ## Layout
 ```

@@ -1,21 +1,91 @@
 /** Pure maths for the background remover: model input and output, mask clean-up, a paintable correction layer with undo. No DOM, tested in Node. */
 
-export interface BgModel { id: "fast" | "best"; name: string; file: string; parts: number; bytes: number; blurb: string }
-/** Both are salient-object models from the U²-Net family (Apache-2.0 / MIT weights), served from this site. */
-export const BG_MODELS: BgModel[] = [
-  { id: "best", name: "Best quality", file: "silueta.onnx", parts: 2, bytes: 44_173_029, blurb: "Sharper edges around hair and fine detail. 44 MB, downloaded once." },
-  { id: "fast", name: "Fast", file: "u2netp.onnx", parts: 1, bytes: 4_574_861, blurb: "Quick and light (4.5 MB). Good for clear objects and people against plain backgrounds." },
-];
-export const MODEL_SIZE = 320;
-const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+/* ---- true colours along a soft edge ----
+   A half-transparent hair still shows the old background. Blur-fusion (Forte, "Approximate Fast Foreground Colour Estimation", 2021) works out what the subject and the background look like near each pixel, then takes the background's share out. */
+function boxBlur(a: Float32Array, w: number, h: number, r: number): Float32Array {
+  const t = new Float32Array(a.length), o = new Float32Array(a.length), n = 2 * r + 1, at = (v: number, m: number) => (v < 0 ? 0 : v >= m ? m - 1 : v);
+  for (let y = 0; y < h; y++) { const q = y * w; let s = 0; for (let k = -r; k <= r; k++) s += a[q + at(k, w)]!; for (let x = 0; x < w; x++) { t[q + x] = s / n; s += a[q + at(x + r + 1, w)]! - a[q + at(x - r, w)]!; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let k = -r; k <= r; k++) s += t[at(k, h) * w + x]!; for (let y = 0; y < h; y++) { o[y * w + x] = s / n; s += t[at(y + r + 1, h) * w + x]! - t[at(y - r, h) * w + x]!; } }
+  return o;
+}
+/** Smooth maps of the subject's and the background's colours, as opaque RGBA. Meant for a small copy of the picture. */
+export function colourMaps(rgba: Uint8ClampedArray, alpha: Uint8ClampedArray, w: number, h: number): { fg: Uint8ClampedArray<ArrayBuffer>; bg: Uint8ClampedArray<ArrayBuffer> } {
+  const n = w * h, fg = new Uint8ClampedArray(n * 4).fill(255), bg = new Uint8ClampedArray(n * 4).fill(255), al = Float32Array.from(alpha, (v) => v / 255), inv = al.map((v) => 1 - v), radii = [Math.max(2, Math.round(Math.max(w, h) * 0.07)), Math.max(1, Math.round(Math.max(w, h) * 0.005))];
+  const wa = radii.map((r) => boxBlur(al, w, h, r)), wi = radii.map((r) => boxBlur(inv, w, h, r));
+  for (let c = 0; c < 3; c++) {
+    const img = new Float32Array(n); for (let i = 0; i < n; i++) img[i] = rgba[i * 4 + c]!; let F = img, B = img;
+    radii.forEach((r, p) => {
+      const f = boxBlur(F.map((v, i) => v * al[i]!), w, h, r), b = boxBlur(B.map((v, i) => v * inv[i]!), w, h, r), nf = new Float32Array(n), nb = new Float32Array(n), last = p === radii.length - 1;
+      for (let i = 0; i < n; i++) { const x = wa[p]![i]! > 1e-3 ? f[i]! / wa[p]![i]! : F[i]!, y = wi[p]![i]! > 1e-3 ? b[i]! / wi[p]![i]! : B[i]!; nb[i] = y; nf[i] = last ? x : Math.max(0, Math.min(255, x + al[i]! * (img[i]! - al[i]! * x - inv[i]! * y))); }
+      F = nf; B = nb;
+    });
+    for (let i = 0; i < n; i++) { fg[i * 4 + c] = F[i]!; bg[i * 4 + c] = B[i]!; }
+  }
+  return { fg, bg };
+}
+/** Replaces the colour of half-transparent pixels in place. Solid and empty pixels are not touched. `mask`, `fg` and `bg` are RGBA of the same size as `rgba`; the mask is in the alpha channel. */
+export function cleanEdges(rgba: Uint8ClampedArray, mask: Uint8ClampedArray, fg: Uint8ClampedArray, bg: Uint8ClampedArray) {
+  for (let i = 0; i < rgba.length; i += 4) { const a = mask[i + 3]!; if (a === 0 || a === 255) continue; const k = a / 255; for (let c = 0; c < 3; c++) { const f = fg[i + c]!; rgba[i + c] = f + k * (rgba[i + c]! - k * f - (1 - k) * bg[i + c]!); } }
+}
 
-/** RGBA (size x size) to the model's NCHW float tensor: scaled by the brightest channel value, then mean/std normalised (the U²-Net recipe). */
-export function toTensor(rgba: Uint8ClampedArray | Uint8Array, size = MODEL_SIZE): Float32Array {
+/** What people choose. Auto picks one of the models below for the device. */
+export type BgMode = "auto" | "lite" | "full";
+export const BG_MODES: { id: BgMode; name: string; blurb: string }[] = [
+  { id: "auto", name: "Auto", blurb: "Picks the best one your device can run well." },
+  { id: "lite", name: "Lite", blurb: "94 MB, downloaded once. Good edges on any computer." },
+  { id: "full", name: "Full", blurb: "451 MB, downloaded once. The most detail. Best with a graphics card." },
+];
+export const isMode = (v: unknown): v is BgMode => BG_MODES.some((m) => m.id === v);
+
+/** `urls` starting with "/" are served from this site. The BiRefNet weights (MIT) are too big for that and come from Hugging Face, pinned to one revision and checked by SHA-256. */
+export interface BgModel { id: "full" | "lite" | "compact"; name: string; urls: string[]; bytes: number; sha256: string; size: number; kind: "birefnet" | "u2net" }
+const HF = "https://huggingface.co";
+export const FULL: BgModel = { id: "full", name: "Full", size: 512, kind: "birefnet", bytes: 473_435_223, sha256: "6ea208a51de23aab41f42489e5764d1c9d70896fbef5f0a0666404dcd3c3b3d8", urls: [`${HF}/naddy24/birefnet-512-webgpu/resolve/ca02a86c094927479e2be583abe87f8ea73fcfda/onnx/model_fp16.onnx`] };
+export const LITE: BgModel = { id: "lite", name: "Lite", size: 512, kind: "birefnet", bytes: 98_484_532, sha256: "eff9216bb2f9d3f023d9c2b7196845a7485739ab1f231593633e4d2344ffc516", urls: [`${HF}/studioludens/birefnet-lite-512/resolve/4a3c40c36c94093cc1e724d9ea428b8fa4b57dc7/onnx/model_fp16.onnx`] };
+/** The small model that ships with the site. It is what phones can hold in memory, and the last resort when nothing else can be downloaded or started. */
+export const COMPACT: BgModel = { id: "compact", name: "Small", size: 320, kind: "u2net", bytes: 44_173_029, sha256: "75da6c8d2f8096ec743d071951be73b4a8bc7b3e51d9a6625d63644f90ffeedb", urls: ["/bg/models/silueta.onnx.0", "/bg/models/silueta.onnx.1"] };
+
+export interface Choice { model: BgModel; provider: "webgpu" | "wasm" }
+/** What the page found out about the device. `gpu` is null when there is no usable one. */
+export interface Device { gpu: { f16: boolean; fallback: boolean; maxBuffer: number; maxBinding: number } | null; memoryGB?: number; phone: boolean; slowNet: boolean }
+/** Models to try, best first. The limits for the large model follow BG0 (Apache-2.0, github.com/opencoredev/bg0): they decide what to attempt, and a failure still falls through to the next one. */
+export function chooseModels(mode: BgMode, d: Device): Choice[] {
+  const small: Choice = { model: COMPACT, provider: "wasm" }; if (d.phone) return [small];   // BiRefNet needs over 1 GB and phones close the tab
+  const low = !!d.memoryGB && d.memoryGB < 4, gpu = !!d.gpu && d.gpu.f16 && !d.gpu.fallback, big = gpu && !low && d.gpu!.maxBuffer >= 256 * 1024 ** 2 && d.gpu!.maxBinding >= 128 * 1024 ** 2;
+  const out: Choice[] = [];
+  if (mode === "full") out.push({ model: FULL, provider: gpu ? "webgpu" : "wasm" }); else if (mode === "auto" && big && !d.slowNet) out.push({ model: FULL, provider: "webgpu" });
+  if (gpu) out.push({ model: LITE, provider: "webgpu" });
+  out.push({ model: LITE, provider: "wasm" }, small); return out;
+}
+
+const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+/** RGBA (size x size) to the model's NCHW float tensor, mean/std normalised. U²-Net also wants it scaled by the brightest channel value first; BiRefNet always by 255. */
+export function toTensor(rgba: Uint8ClampedArray | Uint8Array, size: number, byMax = false): Float32Array {
   const n = size * size, out = new Float32Array(3 * n);
-  let max = 1; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) if (rgba[i * 4 + c]! > max) max = rgba[i * 4 + c]!;
+  let max = byMax ? 1 : 255; if (byMax) for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) if (rgba[i * 4 + c]! > max) max = rgba[i * 4 + c]!;
   for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) out[c * n + i] = (rgba[i * 4 + c]! / max - MEAN[c]!) / STD[c]!;
   return out;
 }
+
+/** BiRefNet's raw scores to 0..255. Null when the numbers are broken, which some graphics drivers return without an error. */
+export function scoresToAlpha(out: Float32Array, n: number): Uint8ClampedArray | null {
+  if (out.length !== n) return null; const a = new Uint8ClampedArray(n);
+  for (let i = 0; i < n; i++) { const v = out[i]!; if (!Number.isFinite(v)) return null; a[i] = Math.round(255 / (1 + Math.exp(-v))); }
+  return a;
+}
+export const hasSubject = (a: Uint8ClampedArray) => { let lo = 255, hi = 0; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; } return hi >= 13 && hi > lo; };
+
+/** Where a second, closer look pays off: the subject with some room around it. Null when it already fills the picture. Rules follow BG0 (Apache-2.0). */
+export function focusCrop(a: Uint8ClampedArray, mw: number, mh: number, w: number, h: number): { x: number; y: number; w: number; h: number } | null {
+  const b = subjectBounds(a, mw, mh, 26); if (!b) return null;
+  const kx = w / mw, ky = h / mh, pad = Math.ceil(Math.max(b.w * kx, b.h * ky) * 0.12);
+  const x0 = Math.max(0, Math.floor(b.x * kx) - pad), y0 = Math.max(0, Math.floor(b.y * ky) - pad), x1 = Math.min(w, Math.ceil((b.x + b.w) * kx) + pad), y1 = Math.min(h, Math.ceil((b.y + b.h) * ky) + pad), cw = x1 - x0, ch = y1 - y0, part = (cw * ch) / (w * h);
+  if (cw < 32 || ch < 32 || part >= 0.85) return null;
+  if (part >= 0.8) { let on = 0; for (const v of a) if (v >= 26) on++; if ((on * kx * ky) / (cw * ch) < 0.4) return null; }   // thin things such as glasses lose edges when there is little zoom to gain
+  return { x: x0, y: y0, w: cw, h: ch };
+}
+/** Puts the closer look back into the whole mask. */
+export function pasteAlpha(base: Uint8ClampedArray, w: number, part: Uint8ClampedArray, r: { x: number; y: number; w: number; h: number }) { for (let y = 0; y < r.h; y++) base.set(part.subarray(y * r.w, (y + 1) * r.w), (r.y + y) * w + r.x); }
 
 /** Model output (any range) to 0..255 by min-max normalising. A flat output returns all zeros (nothing was found). */
 export function toAlpha(out: Float32Array, n = out.length): Uint8ClampedArray {
@@ -41,11 +111,14 @@ export function resizeAlpha(src: Uint8ClampedArray, sw: number, sh: number, dw: 
 }
 
 export interface Refine { cutoff: number; softness: number; shift: number }
-export const DEFAULT_REFINE: Refine = { cutoff: 0.5, softness: 0.3, shift: 0 };
+/** Leaves the model's mask exactly as it is: hair and fur are the half-transparent parts. */
+export const DEFAULT_REFINE: Refine = { cutoff: 0.5, softness: 1, shift: 0 };
+/** The small model leaves a haze around the subject, so its mask is tightened once before anything else. */
+export const COMPACT_REFINE: Refine = { cutoff: 0.5, softness: 0.3, shift: 0 };
 /** Turns the raw model mask into the final one. `cutoff` (0..1): where subject becomes background. `softness` (0..1): how wide the fade is. `shift` (px, negative shrinks, positive grows). */
 export function refineAlpha(a: Uint8ClampedArray, w: number, h: number, r: Refine): Uint8ClampedArray {
   const half = Math.max(0.01, r.softness) / 2, lo = (r.cutoff - half) * 255, hi = (r.cutoff + half) * 255, out = new Uint8ClampedArray(a.length);
-  for (let i = 0; i < a.length; i++) { const t = Math.max(0, Math.min(1, (a[i]! - lo) / (hi - lo))); out[i] = Math.round(t * t * (3 - 2 * t) * 255); }
+  for (let i = 0; i < a.length; i++) { const t = Math.max(0, Math.min(1, (a[i]! - lo) / (hi - lo))); const s = t * t * (3 - 2 * t); out[i] = Math.round((s + (t - s) * r.softness) * 255); }
   const s = Math.round(r.shift); return s === 0 ? out : morph(out, w, h, Math.abs(s), s > 0);
 }
 /** Grow (max filter) or shrink (min filter) by `radius` pixels, separable. */

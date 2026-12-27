@@ -15,7 +15,7 @@ export function ReadAloud({ heading, blurb }: { heading?: string; blurb?: string
     read(); speechSynthesis.addEventListener("voiceschanged", read); return () => { turn.current++; speechSynthesis.cancel(); speechSynthesis.removeEventListener("voiceschanged", read); };
   }, []);
   const say = useCallback((i: number) => {
-    const { parts: p, rate: r, voice: v, voices: vs } = cfg.current, my = ++turn.current; speechSynthesis.cancel(); if (i >= p.length) { setState("idle"); setAt(0); return; }
+    const { parts: p, rate: r, voice: v, voices: vs } = cfg.current, my = ++turn.current; speechSynthesis.cancel(); speechSynthesis.resume(); if (i >= p.length) { setState("idle"); setAt(0); return; }
     const u = new SpeechSynthesisUtterance(p[i]!.text), pick = vs.find((x) => x.voiceURI === v); if (pick) { u.voice = pick; u.lang = pick.lang; } u.rate = r; u.onend = () => { if (turn.current === my) say(i + 1); }; u.onerror = (e) => { if (turn.current !== my || e.error === "interrupted" || e.error === "canceled") return; setState("idle"); setError("This voice could not read the text. Try another one."); };
     keep.current = u; setAt(i); setState("playing"); speechSynthesis.speak(u);   // kept in a ref: some browsers drop an utterance nobody holds, and the end never comes
   }, []);

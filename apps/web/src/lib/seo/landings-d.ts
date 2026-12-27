@@ -20,7 +20,7 @@ export const LANDINGS_D: LandingCopy[] = [
     intro: "Turn photos, scans and screenshots into a single PDF, one image per page, in the order you add them. Choose A4, Letter or a page that fits each picture. Everything happens on your device.",
     steps: ["Drop your images, or browse for them.", "Drag them into the order you want.", "Choose the page size and margin.", "Press Run and save your PDF."],
     faq: [["Which image types work?", "JPG, PNG, WebP, GIF, BMP and AVIF."], ["How many images can I add?", "Up to 300 per PDF."], ["Are my pictures uploaded?", "No. The PDF is built in your browser."], ["Will my pictures lose quality?", "No. They are placed in the PDF as they are."]],
-    related: ["pdf-merge", "pdf-compress", "pdf-to-images", "image-compressor"],
+    related: ["pdf-merge", "pdf-compress", "pdf-to-images", "image-compressor", "scan-to-pdf"],
   },
   {
     slug: "protect-pdf", tool: "pdf-protect", primary: true,
@@ -30,7 +30,7 @@ export const LANDINGS_D: LandingCopy[] = [
     intro: "Lock a PDF so it asks for a password to open, and decide whether people may print, copy or edit it. The encryption happens on your device, so neither the file nor the password is ever sent anywhere.",
     steps: ["Drop your PDF.", "Type the password you want.", "Choose AES-256 (strongest) or AES-128, and what people may do.", "Press Run and save the locked PDF."],
     faq: [["How strong is the lock?", "AES-256 by default, the same standard banks use. A weak password is still the weak point, so use a long one."], ["Is the password uploaded?", "No. Nothing leaves your device."], ["What if I forget the password?", "It cannot be recovered. Keep it somewhere safe."], ["Can I remove it later?", "Yes, with Unlock PDF, if you know the password."]],
-    related: ["pdf-unlock", "pdf-merge", "pdf-compress", "pdf-add-watermark"],
+    related: ["pdf-unlock", "pdf-merge", "pdf-compress", "pdf-add-watermark", "zip-with-password"],
   },
   {
     slug: "unlock-pdf", tool: "pdf-unlock", primary: true,
@@ -100,7 +100,7 @@ export const LANDINGS_D: LandingCopy[] = [
     intro: "Drop a .docx file and get a PDF with real text, headings and lists. This is a lightweight converter that runs on your device: pictures, shapes and exact table layout are not reproduced, so use Word's own Save as PDF when you need a perfect match.",
     steps: ["Drop your .docx file.", "Pick page size, text size and margin.", "Press Run.", "Save the PDF."],
     faq: [["Will it look exactly like my Word file?", "No. Text and structure carry over; pictures, shapes and table layout are simplified."], ["Does it open old .doc files?", "No, only .docx."], ["Is my file uploaded?", "No."]],
-    related: ["powerpoint-to-pdf", "html-to-pdf", "text-to-pdf", "pdf-to-text"],
+    related: ["powerpoint-to-pdf", "html-to-pdf", "text-to-pdf", "pdf-to-text", "office-to-pdf", "pdf-to-word"],
   },
   {
     slug: "powerpoint-to-pdf", tool: "powerpoint-to-pdf", primary: true,
@@ -110,7 +110,7 @@ export const LANDINGS_D: LandingCopy[] = [
     intro: "Each slide becomes a page with its text, handy for reading, searching and sharing outlines. Pictures, shapes and themes are not drawn, so for a pixel-perfect copy use PowerPoint's own export.",
     steps: ["Drop your .pptx file.", "Press Run.", "Save the PDF."],
     faq: [["Will it look like my slides?", "No. Only the text of each slide is carried over."], ["Does it open .ppt files?", "No, only .pptx."], ["Is my file uploaded?", "No."]],
-    related: ["word-to-pdf", "pdf-merge", "pdf-to-images", "html-to-pdf"],
+    related: ["word-to-pdf", "pdf-merge", "pdf-to-images", "html-to-pdf", "office-to-pdf"],
   },
   {
     slug: "repair-pdf", tool: "pdf-repair", primary: true,
@@ -140,6 +140,6 @@ export const LANDINGS_D: LandingCopy[] = [
     intro: "Type the words to hide and every match is blacked out. Pages that contain a match are turned into pictures, so the text cannot be copied or recovered from the file.",
     steps: ["Drop your PDF.", "Enter the words or numbers to remove, one per line.", "Press Run.", "Check the result, then save."],
     faq: [["Is the text really removed?", "Yes. Affected pages become pictures, so no hidden text remains."], ["Does it find text inside scanned images?", "No. Run OCR first."], ["Is my PDF uploaded?", "No."]],
-    related: ["image-to-text", "pdf-protect", "pdf-editor", "pdf-remove-metadata"],
+    related: ["image-to-text", "pdf-protect", "pdf-editor", "pdf-remove-metadata", "share-safely"],
   },
 ];

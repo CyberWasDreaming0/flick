@@ -1,4 +1,10 @@
 {
+ "rewrites": [
+  {
+   "source": "/api/feedback/",
+   "destination": "/api/feedback"
+  }
+ ],
  "redirects": [
   {
    "source": "/tools/json-formatter/",

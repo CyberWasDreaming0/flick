@@ -45,3 +45,7 @@ describe("privacy scan", () => {
   it("clean text", async () => { const r = await privacyScanner.run({ text: "Nothing to see here, 42 apples." }, {}, noopCtx()); expect(r.meta!.found).toBe(0); });
   it("empty fails", async () => { await expect(privacyScanner.run({ text: "" }, {}, noopCtx())).rejects.toThrow(); });
 });
+
+describe("privacy scan speed", () => {
+  it("handles a very long unbroken line quickly", () => { const t = Date.now(); expect(scanPii("a".repeat(100000) + " ada@example.com")).toHaveLength(1); expect(Date.now() - t).toBeLessThan(2000); });
+});

@@ -18,7 +18,7 @@ export const TOOL_SEO_S14: Record<string, PageCopy> = {
     intro: "Add an audio file and get an uncompressed WAV back. It also works on video files, in which case you get the soundtrack. Your browser does the decoding, so the formats it can play are the formats this tool can read, and your file never leaves the device.",
     steps: ["Add one or more audio files, or a video file for its sound.", "Choose the WAV quality.", "Run the tool.", "Download the WAV files."],
     faq: [["Which formats can it read?", "MP3, M4A, Ogg and FLAC are the usual ones, plus the audio track of a video. Support depends on what your browser can decode."], ["Will a WAV be bigger than my MP3?", "Yes, a lot bigger. WAV is uncompressed, so expect roughly ten times the size of an MP3 of the same length."], ["Does converting to WAV improve quality?", "No. A lossy file such as MP3 has already lost detail. WAV just stores what is left without compressing it again."], ["Is the file uploaded?", "No. Decoding and saving happen on your device."]],
-    related: ["extract-audio-from-video", "stereo-mono-converter", "audio-joiner", "audio-trimmer"],
+    related: ["extract-audio-from-video", "stereo-mono-converter", "audio-joiner", "audio-trimmer", "audio-compressor"],
   },
   "audio-joiner": {
     keyword: "audio joiner", more: ["merge audio files", "combine mp3 files", "join audio online", "audio crossfade", "concatenate audio"],
@@ -27,7 +27,7 @@ export const TOOL_SEO_S14: Record<string, PageCopy> = {
     intro: "Add two or more clips and this tool joins them end to end into a single WAV, in the order you added them. You can leave a short silence between clips or blend them with a crossfade. Files are decoded on your device and nothing is uploaded.",
     steps: ["Add at least two audio files, in the order you want them to play.", "Set Silence between clips in seconds, or leave it at 0.", "Or set a Crossfade in seconds, which replaces the gap.", "Choose the WAV quality, run the tool and download joined.wav."],
     faq: [["How many files can I join?", "From 2 up to 50 files in one go."], ["What is the difference between a gap and a crossfade?", "A gap inserts silence between clips. A crossfade overlaps the end of one clip with the start of the next so they blend. When you set a crossfade, it replaces the gap."], ["What format is the result?", "A single WAV file called joined.wav. Inputs can be MP3, M4A, Ogg, FLAC, WAV or video files."], ["Is anything uploaded?", "No, joining happens in your browser."]],
-    related: ["audio-trimmer", "audio-fade-in-out", "audio-to-wav", "normalize-audio"],
+    related: ["audio-trimmer", "audio-fade-in-out", "audio-to-wav", "normalize-audio", "video-joiner", "audio-recorder"],
   },
   "audio-tone-generator": {
     keyword: "tone generator", more: ["sine wave generator", "frequency generator", "test tone wav", "square wave generator", "440 hz tone"],
@@ -126,7 +126,7 @@ export const TOOL_SEO_S14: Record<string, PageCopy> = {
     intro: "Enter where to start and where to stop, in seconds or m:ss, and get a shorter copy of your video. The clip is re-recorded by your browser in real time, so it takes as long as the section you keep, and you should leave the tab in front. Nothing is uploaded.",
     steps: ["Add a video file.", "Set Keep from start and Keep from end, as seconds or m:ss. Leave the end blank to keep everything to the finish.", "Choose Keep the sound, the Output format, the Frames per second and the Quality.", "Run the tool and keep this tab visible until it finishes, then download the result."],
     faq: [["Why does it take as long as the clip?", "The browser plays the video and records it again as it goes. That is how this works without uploading anything."], ["Why must the tab stay in front?", "Browsers slow down hidden tabs, which can leave the recording choppy or stalled."], ["Is it lossless?", "No. The video is re-encoded, so quality depends on your Quality setting and the browser's encoder."], ["Which output formats are there?", "WebM or MP4, depending on what your browser can record. MP4 is available in Chrome, Safari and Edge."]],
-    related: ["compress-video", "video-converter", "change-video-speed", "audio-trimmer"],
+    related: ["compress-video", "video-converter", "change-video-speed", "audio-trimmer", "video-joiner", "burn-subtitles"],
   },
   "crop-video": {
     keyword: "crop video", more: ["crop video to square", "video to 9:16", "crop video for instagram", "vertical video cropper", "change video aspect ratio"],
@@ -144,7 +144,7 @@ export const TOOL_SEO_S14: Record<string, PageCopy> = {
     intro: "This tool re-records your video at a lower resolution and bitrate, which usually makes the file much smaller. You pick the largest side and a quality level. It works in real time in your browser, so it takes as long as the clip, and your video is never uploaded.",
     steps: ["Add a video file.", "Choose the Largest side: keep size, 1080, 720, 480 or 360.", "Pick a Quality, such as Small file, and set Keep the sound, Output format and Frames per second.", "Run the tool, keep the tab in front, then compare the sizes shown in the result."],
     faq: [["How much smaller will it get?", "It depends on the video. Dropping from 1080 to 720 at the Small file setting often cuts size a lot, but results vary and nothing is guaranteed."], ["Can the result be bigger than the original?", "Yes, if your file was already well compressed. The tool warns you when the output is noticeably larger."], ["Does it keep the sound?", "Yes by default. Turn off Keep the sound to drop it and save a little more."], ["Is the video uploaded?", "No. It is re-encoded by your browser on your device."]],
-    related: ["resize-video", "video-converter", "trim-video", "remove-audio-from-video"],
+    related: ["resize-video", "video-converter", "trim-video", "remove-audio-from-video", "video-to-size"],
   },
   "resize-video": {
     keyword: "resize video", more: ["change video dimensions", "scale video", "change video resolution", "video resizer online", "resize mp4"],
@@ -153,7 +153,7 @@ export const TOOL_SEO_S14: Record<string, PageCopy> = {
     intro: "Type a new width, a new height, or both, and the video is re-recorded at that size. With Keep the original shape on, setting just one side lets the other follow. It runs in real time in your browser, so it takes as long as the clip. Nothing is uploaded.",
     steps: ["Add a video file.", "Set the Width and Height in pixels. A 0 means automatic.", "Leave Keep the original shape on to avoid stretching.", "Choose Keep the sound, Output format, Frames per second and Quality, then run and keep the tab in front."],
     faq: [["What does 0 mean in the size boxes?", "Automatic. The tool works that side out from the other one and the original shape."], ["Will it stretch my video?", "Only if you turn off Keep the original shape and enter a width and height that do not match it."], ["What is the largest size?", "Up to 7,680 pixels on a side, but a browser may struggle with very large output."], ["Is anything uploaded?", "No."]],
-    related: ["compress-video", "crop-video", "video-converter", "aspect-ratio-calculator"],
+    related: ["compress-video", "crop-video", "video-converter", "aspect-ratio-calculator", "video-to-size"],
   },
   "remove-audio-from-video": {
     keyword: "remove audio from video", more: ["mute video", "make a video silent", "strip sound from video", "video without sound", "delete audio track"],
@@ -162,7 +162,7 @@ export const TOOL_SEO_S14: Record<string, PageCopy> = {
     intro: "Add a video and get a copy with no sound. Your browser re-records the picture in real time without the audio track, so it takes as long as the clip and you should leave the tab in front. The original file is untouched and nothing is uploaded.",
     steps: ["Add a video file.", "Choose the Output format: best the browser can do, WebM or MP4.", "Set the Frames per second of the result and the Quality.", "Run the tool, keep this tab visible, then download the silent video."],
     faq: [["Is the original changed?", "No. You get a new file and your original stays as it is."], ["Why is it not instant?", "The video is replayed and recorded again by your browser, which takes as long as the clip."], ["Will the picture quality drop?", "Re-encoding can reduce quality slightly. Keep Quality on High to limit that."], ["Is my video uploaded?", "No."]],
-    related: ["trim-video", "compress-video", "video-converter", "extract-audio-from-video"],
+    related: ["trim-video", "compress-video", "video-converter", "extract-audio-from-video", "video-sound-cleaner"],
   },
   "image-sequence-to-gif": {
     keyword: "images to gif", more: ["jpg to gif", "png to gif", "make a gif from pictures", "photo slideshow gif", "image sequence to animated gif"],

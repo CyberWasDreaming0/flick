@@ -195,6 +195,13 @@ export function stripMetadata(doc: PDFDocument): string[] {
   const info = ref ? doc.context.lookup(ref) : undefined;
   if (info instanceof PDFDict) for (const k of info.keys()) { removed.push(k.decodeText()); info.delete(k); }
   if (doc.catalog.has(PDFName.of("Metadata"))) { doc.catalog.delete(PDFName.of("Metadata")); removed.push("XMP metadata"); }
+  // Pages, pictures and forms can carry their own XMP (author, camera, GPS) and private data left by the program that made them.
+  let inner = 0;
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    const d = obj instanceof PDFStream ? obj.dict : obj instanceof PDFDict ? obj : undefined;
+    for (const k of ["Metadata", "PieceInfo"]) if (d?.has(PDFName.of(k))) { d.delete(PDFName.of(k)); inner++; }
+  }
+  if (inner) removed.push("metadata inside pages or pictures");
   return removed;
 }
 
@@ -473,11 +480,13 @@ export function spanRect(it: TextItem, start: number, end: number, pad: number):
 export function findTextMatches(items: TextItem[], terms: string[], caseSensitive: boolean, pad: number): Rect[] {
   const out: Rect[] = [];
   const wanted = terms.map((t) => t.trim()).filter(Boolean);
+  // Same length as the input, always: "İ" lower-cases to two characters, which would shift every box after it. Any kind of space matches a plain one.
+  const flat = (s: string) => s.replace(/\s/g, " ").replace(/\P{ASCII}|[A-Z]/gu, (c) => { const l = caseSensitive ? c : c.toLowerCase(); return l.length === c.length ? l : c; });
   for (const it of items) {
-    const hay = caseSensitive ? it.str : it.str.toLowerCase();
+    const hay = flat(it.str);
     if (!hay || it.str.length === 0) continue;
     for (const term of wanted) {
-      const needle = caseSensitive ? term : term.toLowerCase();
+      const needle = flat(term);
       for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.length)) out.push({ ...spanRect(it, at, at + needle.length, pad), term });
     }
   }

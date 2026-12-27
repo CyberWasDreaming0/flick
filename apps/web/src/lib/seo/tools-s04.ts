@@ -27,7 +27,7 @@ export const TOOL_SEO_S04: Record<string, PageCopy> = {
     intro: "Paste text or drop a .txt file and get a PDF with real, selectable text that flows across as many pages as it needs. Choose the page size, font, text size and margin. Line breaks are kept as you typed them. Nothing is uploaded.",
     steps: ["Paste your text or drop a .txt file.", "Pick a Page size, such as A4 or US Letter.", "Choose the Font (Helvetica, Times or Courier), the Text size in points and the Page margin in mm.", "Leave Add page numbers on if you want numbered pages, then run the tool and download the PDF."],
     faq: [["Does it support emoji or non-Latin scripts?", "No. The PDF uses standard fonts, so characters outside Latin text print as a question mark. The result reports how many were replaced."], ["Can I use a monospace font for code?", "Yes. Choose Monospace (Courier) as the Font."], ["Is there a size limit?", "Text over 5 MB is refused. Split it and convert it in parts."], ["Can I search and copy the text in the PDF?", "Yes. It is written as text, not as a picture."]],
-    related: ["markdown-to-pdf", "html-to-pdf", "word-to-pdf", "images-to-pdf"],
+    related: ["markdown-to-pdf", "html-to-pdf", "word-to-pdf", "images-to-pdf", "office-to-pdf"],
   },
   "markdown-to-pdf": {
     keyword: "markdown to pdf", more: ["md to pdf", "convert readme to pdf", "markdown file to pdf online", "markdown to pdf converter"],
@@ -71,8 +71,8 @@ export const TOOL_SEO_S04: Record<string, PageCopy> = {
     h1: "count the words in a PDF",
     intro: "Add a PDF and see its total words, characters with and without spaces, page count and estimated reading time, plus an optional page-by-page breakdown. It reads the PDF's text layer, so scanned pages that are only pictures cannot be counted. Everything happens on your device.",
     steps: ["Add one PDF.", "Set the Reading speed in words per minute. The default is 238.", "Leave Show a count for each page on for a table by page, or switch it off for totals only.", "Run the tool and read the totals."],
-    faq: [["Why does it say there is no text layer?", "A scanned PDF is a set of pictures of pages. Counting needs real text, and this tool has no OCR yet."], ["How is reading time worked out?", "The word count is divided by the reading speed you set, 238 words per minute by default."], ["Do headers, footers and page numbers count?", "Yes. Anything stored as text on the pages is counted, including those."], ["Does it count words inside pictures?", "No. Only text stored in the PDF is counted."]],
-    related: ["word-counter", "pdf-to-text", "pdf-page-counter", "text-analyzer"],
+    faq: [["Why does it say there is no text layer?", "A scanned PDF is a set of pictures of pages. Counting needs real text, so make a searchable PDF with Image to Text (OCR) first."], ["How is reading time worked out?", "The word count is divided by the reading speed you set, 238 words per minute by default."], ["Do headers, footers and page numbers count?", "Yes. Anything stored as text on the pages is counted, including those."], ["Does it count words inside pictures?", "No. Only text stored in the PDF is counted."]],
+    related: ["word-counter", "pdf-to-text", "pdf-page-counter", "text-analyzer", "document-summarizer", "image-to-text"],
   },
   "pdf-to-html": {
     keyword: "pdf to html", more: ["convert pdf to html", "pdf to web page", "pdf text to html", "pdf to html online"],
@@ -80,8 +80,8 @@ export const TOOL_SEO_S04: Record<string, PageCopy> = {
     h1: "convert a PDF to HTML",
     intro: "Add a PDF and get a clean HTML file built from its text. Larger type becomes headings, lines are grouped into paragraphs, bullet and numbered lines become lists, and each page sits in its own section. Layout, columns and pictures are not kept. It runs on your device.",
     steps: ["Add one PDF that has selectable text.", "Run the tool. There are no options to set.", "Read the HTML in the result, or download the .html file.", "Open the file in your editor to add your own styling."],
-    faq: [["Will it match the PDF's design?", "No. You get the text and a simple structure, not the original layout, fonts, columns or pictures."], ["Does it work on scanned PDFs?", "No. It needs a text layer, and this tool has no OCR yet."], ["How does it decide what is a heading?", "It compares each line's type size with the most common size in the document. Noticeably larger lines become h1 to h3."], ["Are images included?", "No. Use Extract PDF Images to save the pictures."]],
-    related: ["pdf-to-text", "pdf-extract-images", "html-formatter", "markdown-to-html"],
+    faq: [["Will it match the PDF's design?", "No. You get the text and a simple structure, not the original layout, fonts, columns or pictures."], ["Does it work on scanned PDFs?", "No. It needs a text layer, so make a searchable PDF with Image to Text (OCR) first."], ["How does it decide what is a heading?", "It compares each line's type size with the most common size in the document. Noticeably larger lines become h1 to h3."], ["Are images included?", "No. Use Extract PDF Images to save the pictures."]],
+    related: ["pdf-to-text", "pdf-extract-images", "html-formatter", "markdown-to-html", "pdf-to-word", "image-to-text"],
   },
   "pdf-to-webp": {
     keyword: "pdf to webp", more: ["convert pdf to webp", "pdf pages to webp images", "pdf to webp online", "export pdf pages as webp"],

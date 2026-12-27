@@ -27,10 +27,10 @@ export const LANDINGS_A: LandingCopy[] = [
     keyword: "pdf to text", more: ["extract text from pdf", "pdf to txt converter", "copy text from pdf"],
     title: "PDF to Text Converter: Extract Text from PDF Files", desc: "Extract the text from a PDF as plain text, with optional page markers. Works on text PDFs, not scans. Free, and nothing is uploaded.",
     h1: "Convert PDF to text",
-    intro: "Add a PDF and read or copy its text. It works on PDFs that contain real text. If your PDF is a scan, the pages are pictures and there is nothing to extract, because this tool has no OCR. Reading happens on your device.",
+    intro: "Add a PDF and read or copy its text. It works on PDFs that contain real text. If your PDF is a scan, the pages are pictures and there is nothing to extract, so use Image to Text (OCR) for those. Reading happens on your device.",
     steps: ["Add the PDF.", "Leave page markers on if you want to see where each page starts.", "Run the tool.", "Copy the text or download it."],
-    faq: [["Why did I get an error about no text layer?", "The PDF is probably scanned. Its pages are images, and reading them would need OCR, which is not available yet."], ["Are tables and layout kept?", "No, you get plain text."], ["Is the PDF uploaded?", "No."]],
-    related: ["pdf-to-images", "word-counter", "pdf-metadata", "pdf-split"],
+    faq: [["Why did I get an error about no text layer?", "The PDF is probably scanned. Its pages are images, and reading them needs OCR. Use the Image to Text (OCR) tool, which reads scanned PDFs."], ["Are tables and layout kept?", "No, you get plain text."], ["Is the PDF uploaded?", "No."]],
+    related: ["pdf-to-images", "word-counter", "pdf-metadata", "pdf-split", "image-to-text", "document-to-text", "pdf-to-word"],
   },
   {
     slug: "jpg-to-png", tool: "jpg-to-png", primary: true,
@@ -120,7 +120,7 @@ export const LANDINGS_A: LandingCopy[] = [
     intro: "Crop pictures to a standard ratio taken from the centre, or to a rectangle you define in pixels. This is a numeric cropper, not a drag-to-crop editor. It works on many images at once on your device.",
     steps: ["Add your images.", "Pick a ratio, or switch to exact rectangle mode.", "For an exact crop, enter left, top, width and height in pixels.", "Run it and download the cropped images."],
     faq: [["Can I drag a crop box on the image?", "No. You choose a ratio or type pixel values."], ["Which output format do I get?", "JPEG images stay JPEG. Other formats come out as PNG."], ["Are my images uploaded?", "No."]],
-    related: ["resize-image", "rotate-image", "aspect-ratio-calculator", "image-background"],
+    related: ["resize-image", "rotate-image", "aspect-ratio-calculator", "image-background", "image-annotator"],
   },
   {
     slug: "rotate-image", tool: "image-rotate-flip", primary: true,
@@ -150,6 +150,6 @@ export const LANDINGS_A: LandingCopy[] = [
     intro: "Photos can carry camera details and a GPS position. Add a photo, see whether EXIF and GPS data are present, and download a re-saved copy without them. Removal is already switched on. It runs on your device.",
     steps: ["Add one photo.", "Read what the tool found: format, size, EXIF and GPS.", "Keep removal on.", "Run it and download the clean copy."],
     faq: [["What does the clean copy contain?", "The same picture, re-saved as JPEG or PNG without the metadata."], ["Can I clean several photos at once?", "One at a time."], ["Is my photo uploaded?", "No."]],
-    related: ["image-metadata", "compress-image", "remove-pdf-metadata", "image-converter"],
+    related: ["image-metadata", "compress-image", "remove-pdf-metadata", "image-converter", "share-safely"],
   },
 ];

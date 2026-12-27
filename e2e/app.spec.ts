@@ -124,7 +124,7 @@ test("convert opens a sub-wheel with Back; formats really convert", async ({ pag
   await wheelFile(page).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await png(page, 120, 80) });
   await page.getByRole("menuitem", { name: "Convert" }).click();
   await expect(page.getByRole("menuitem", { name: "JPG" })).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Compress" })).toBeVisible();
   await page.getByRole("menuitem", { name: "Convert" }).click();
   await page.getByRole("menuitem", { name: "JPG" }).click();
@@ -377,7 +377,7 @@ test.describe("workflows", () => {
     expect(dl.suggestedFilename()).toMatch(/json-to-tidy-yaml\.flick-workflow\.json$/);
     const body = await (await import("node:fs/promises")).readFile((await dl.path())!, "utf8");
     expect(JSON.parse(body)).toMatchObject({ format: "flick-workflow", version: 1 });
-    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("button", { name: "Import" }).click();
     await page.getByLabel("Workflow JSON").fill("{\"format\":\"gizmobit-workflow\",\"version\":1,\"steps\":[{\"tool\":\"rm-rf\"}]}");
     await page.locator(".dialog").getByRole("button", { name: "Import", exact: true }).click();

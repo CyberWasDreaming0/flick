@@ -80,15 +80,21 @@ export async function sheetsToPdf(sheets: Sheet[], title: string, page: [number,
     const land = used > 5, W = land ? Math.max(...page) : Math.min(...page), H = land ? Math.min(...page) : Math.max(...page), width = W - 2 * M;
     for (const [from, to] of columnGroups(used, land ? 12 : 6)) {
       const part = rows.map((r) => r.slice(from, to)), cols = columnWidths(part, (s) => font.widthOfTextAtSize(s, S), width, PAD);
-      const wrap = (s: string, w: number, f = font) => { const out: string[] = []; let cur = ""; for (let word of s.split(" ")) { while (word && f.widthOfTextAtSize(word, S) > w) { let k = word.length; while (k > 1 && f.widthOfTextAtSize(word.slice(0, k), S) > w) k--; if (cur) { out.push(cur); cur = ""; } out.push(word.slice(0, k)); word = word.slice(k); } const t = cur ? `${cur} ${word}` : word; if (f.widthOfTextAtSize(t, S) > w) { out.push(cur); cur = word; } else cur = t; } if (cur || !out.length) out.push(cur); return out.slice(0, 40); };
+      const wrap = (s: string, w: number, f = font) => { const out: string[] = [], most = Math.max(1, Math.ceil(w / (S * 0.15))); let cur = ""; for (let word of s.split(" ")) { while (word && (word.length > most || f.widthOfTextAtSize(word, S) > w)) { let k = Math.min(word.length, most); while (k > 1 && f.widthOfTextAtSize(word.slice(0, k), S) > w) k--; if (cur) { out.push(cur); cur = ""; } out.push(word.slice(0, k)); word = word.slice(k); } const t = cur ? `${cur} ${word}` : word; if (f.widthOfTextAtSize(t, S) > w) { out.push(cur); cur = word; } else cur = t; } if (cur || !out.length) out.push(cur); return out; };
       let p = doc.addPage([W, H]), y = H - M;
       const label = clean(sh.name) + (from ? " (continued)" : ""); p.drawText(label, { x: M, y: y - 12, size: 12, font: bold }); y -= 24;
+      // A very tall header is printed once in full, not repeated on every page.
+      const first = part[0], heads = first && Math.max(...cols.map((w, i) => wrap(first[i] ?? "", w - 2 * PAD, bold).length)) <= 8 ? first : null;
       const line = (r: string[], head: boolean) => {
-        const cells = cols.map((w, i) => wrap(r[i] ?? "", w - 2 * PAD, head ? bold : font)), h = Math.max(...cells.map((c) => c.length)) * LH + 5;
-        if (y - h < M) { p = doc.addPage([W, H]); y = H - M; if (!head && part[0]) line(part[0], true); }
+        const cells = cols.map((w, i) => wrap(r[i] ?? "", w - 2 * PAD, head ? bold : font)), n = cells.reduce((m, c) => Math.max(m, c.length), 1);
+        // A row taller than a page carries on over the next ones, so no text is cut off.
+        for (let from = 0, fresh = false; from < n;) {
+        const room = Math.floor((y - M - 5) / LH); if (room < n - from && !fresh && (room < 1 || y < H - M - 24)) { p = doc.addPage([W, H]); y = H - M; if (!head && heads) line(heads, true); fresh = true; continue; }
+        const take = Math.max(1, Math.min(room, n - from)), h = take * LH + 5;
         if (head) p.drawRectangle({ x: M, y: y - h, width: cols.reduce((a, b) => a + b, 0), height: h, color: rgb(0.94, 0.93, 0.91) });
-        let x = M; cells.forEach((c, i) => { c.forEach((t, k) => { if (t) p.drawText(t, { x: x + PAD, y: y - 10 - k * LH, size: S, font: head ? bold : font }); }); x += cols[i]!; });
-        p.drawLine({ start: { x: M, y: y - h }, end: { x, y: y - h }, thickness: 0.4, color: rgb(0.8, 0.79, 0.76) }); y -= h;
+        let x = M; cells.forEach((c, i) => { c.slice(from, from + take).forEach((t, k) => { if (t) p.drawText(t, { x: x + PAD, y: y - 10 - k * LH, size: S, font: head ? bold : font }); }); x += cols[i]!; });
+        p.drawLine({ start: { x: M, y: y - h }, end: { x, y: y - h }, thickness: 0.4, color: rgb(0.8, 0.79, 0.76) }); y -= h; from += take; fresh = false;
+        }
       };
       part.forEach((r, i) => { if (i % 500 === 0) throwIfAborted(ctx); line(r, i === 0); });
     }

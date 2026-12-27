@@ -208,8 +208,8 @@ export type ValType = "integer" | "number" | "boolean" | "date" | "text";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 export function valType(s: string): ValType {
   const v = s.trim();
-  if (/^[-+]?\d+$/.test(v)) return "integer";
-  if (isNum(v)) return "number";
+  if (/^[-+]?\d+$/.test(v) && Number.isFinite(Number(v))) return "integer";
+  if (isNum(v) && Number.isFinite(Number(v))) return "number";
   if (/^(true|false)$/i.test(v)) return "boolean";
   if (DATE_RE.test(v) && !Number.isNaN(Date.parse(v.replace(" ", "T")))) return "date";
   return "text";

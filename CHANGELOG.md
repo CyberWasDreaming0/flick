@@ -13,6 +13,25 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+### Background Remover
+- Much better cut-outs with a new model (BiRefNet), and three modes: **Auto** picks for your computer, **Lite** is a 94 MB download, **Full** is 451 MB and keeps the most detail. The model is downloaded once from Hugging Face; pictures stay on your device.
+- Uses the graphics card in Chrome, Edge and similar browsers. If a model cannot be downloaded or started, the next smaller one takes over.
+- Hair and fur keep their soft edges, small subjects get a second, closer look, and **Clean edge colour** takes the old background's tint out of the edges.
+
+### Feedback
+- **Send feedback** from the sidebar, Settings, search (⌘K), or the top bar and footer of the website: say what broke or what you would like, add pictures, PDFs or text files, and leave an email if you want a reply. Pictures are made smaller and lose hidden data such as location. Nothing is sent until you press Send.
+
+### Audit
+- Privacy: removing PDF metadata now also clears what is stored on single pages and pictures. Share Safely covers card numbers written without spaces and American Express numbers.
+- Security: on Windows and Linux, a web page's `gizmobit://` link can no longer start a move by itself.
+- Safety: a double-click in Cleaner no longer also answers its "Yes, move" question. A late Wi-Fi password can no longer appear under another network's name.
+- PDF redaction puts the box in the right place after letters such as "İ", and finds phrases with non-breaking spaces.
+- Excel to PDF no longer cuts off very tall rows. One unreadable file no longer stops a whole batch in Waveform, Spectrogram or Color Extractor.
+- GST rounds half-paisa amounts up. Time zones handle hours skipped by a clock change. IBAN Validator knows 13 more countries. List to lines keeps brackets inside items.
+- Very long lines no longer freeze the email checks or the user agent inspector.
+- Wheel: Enter runs a move once, Back answers to Enter, and errors that were hidden are shown. The voice recorder always releases the microphone.
+- Pages for the 16 newest tools have their own guides and links from related tools. Pages that said Flick has no text recognition or no PDF to Word are corrected.
+
 ### 0.2.1
 - macOS: the app bundle is now sealed, so a download is no longer reported as damaged.
 

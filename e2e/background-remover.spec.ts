@@ -1,8 +1,10 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+/** The large models are never downloaded here: the tests run on the small one that ships with the site, which is also what people get when a download fails. */
 const test = base.extend({
   page: async ({ page }, use) => {
+    await page.context().route(/huggingface\.co|\.hf\.co/, (r) => r.abort());
     const go = page.goto.bind(page);
     page.goto = (async (u: string, o?: Parameters<Page["goto"]>[1]) => { const r = await go(u, o); await page.waitForSelector("html[data-ready]", { state: "attached" }); return r; }) as Page["goto"];
     await use(page);
@@ -50,6 +52,25 @@ test("a gradient background fills the area the subject left, and a bad file is r
   await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 });
   await page.getByRole("tab", { name: "Gradient" }).click();
   expect(await alphaAt(page, 0.04, 0.04)).toBe(255);
+});
+
+test("offers three modes, remembers the choice, and falls back to the small model when a download fails", async ({ page }) => {
+  await page.goto("/tools/background-remover/");
+  const modes = page.getByRole("group", { name: "Quality" });
+  await expect(modes.getByRole("button")).toHaveText(["Auto", "Lite", "Full"]); await expect(modes.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
+  await modes.getByRole("button", { name: "Lite" }).click(); await expect(page.locator(".bgr-note").first()).toContainText("94 MB"); await page.reload(); await page.waitForSelector("html[data-ready]", { state: "attached" });
+  await expect(modes.getByRole("button", { name: "Lite" })).toHaveAttribute("aria-pressed", "true");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "ball.png", mimeType: "image/png", buffer: await ball(page) });
+  await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 });
+  await expect(page.locator(".bgr-used")).toHaveText("Small model"); await expect(page.getByText("The better model could not be used")).toBeVisible();
+});
+
+test("a large download says its size and can be swapped for Lite while it runs", async ({ page }) => {
+  await page.context().unroute(/huggingface\.co|\.hf\.co/); await page.context().route(/huggingface\.co|\.hf\.co/, (r) => r.request().url().includes("naddy24") ? undefined : r.abort());   // Full hangs, Lite fails at once
+  await page.addInitScript(() => localStorage.setItem("gb:bg:v2", "full")); await page.goto("/tools/background-remover/");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "ball.png", mimeType: "image/png", buffer: await ball(page) });
+  await page.waitForSelector(".ocr-thumb-n i[data-state=loading]"); await page.getByRole("group", { name: "Quality" }).getByRole("button", { name: "Lite" }).click();
+  await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 }); expect(await alphaAt(page, 0.5, 0.52)).toBeGreaterThan(200);
 });
 
 test("the editor has no serious accessibility violations", async ({ page }) => {

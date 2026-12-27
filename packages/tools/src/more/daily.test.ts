@@ -101,3 +101,12 @@ describe("tool errors", () => {
     for (const t of dailyTools) await expect(run(t.id, "", {})).rejects.toThrow();
   });
 });
+
+describe("regressions", () => {
+  it("accepts IBANs from newer registry countries", () => { expect(checkIban("SV62CENR00000000000000700025")).toMatchObject({ valid: true, country: "SV" }); });
+  it("only strips brackets that wrap the whole list", () => {
+    expect(listToLines("apple, banana (ripe)", ",", true)).toBe("apple\nbanana (ripe)");
+    expect(listToLines("(a), (b)", ",", true)).toBe("(a)\n(b)");
+    expect(listToLines("[1, 2]", ",", true)).toBe("1\n2");
+  });
+});

@@ -90,7 +90,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
     intro: "Add a password to any file, such as a PDF, a photo or a zip, and get back a .enc file that nobody can open without it. It uses AES-256-GCM with a key derived from your password, and the original name is stored inside the encrypted data. Everything runs on your device.",
     steps: ["Drop the files you want to protect. You can add up to 20, each up to 200 MB.", "Type a strong Password. A passphrase works well.", "Run the tool and download the .enc files.", "Keep the password safe. Open the files later with Decrypt File."],
     faq: [["What if I forget the password?", "The file cannot be opened. There is no reset and no backdoor, so store the password in a password manager."], ["Which algorithm does it use?", "AES-256-GCM, with the key derived from your password by PBKDF2-SHA-256 using 310,000 rounds and a random salt."], ["Can other programs open the .enc file?", "No. It uses this tool's own file format, so open it with Decrypt File."], ["Is the file uploaded for encryption?", "No. Encryption happens in your browser or the desktop app."], ["Is the file name hidden?", "Yes. The original name is encrypted inside the file. The .enc name you see is the original name plus .enc, so rename it if the name itself is sensitive."]],
-    related: ["decrypt-file", "encrypt-text", "file-checksum", "passphrase-generator"],
+    related: ["decrypt-file", "encrypt-text", "file-checksum", "passphrase-generator", "zip-with-password"],
   },
   "decrypt-file": {
     keyword: "decrypt enc file", more: ["unlock encrypted file", "open password protected file", "decrypt file with password", "aes file decryption online"],
@@ -224,8 +224,8 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
     h1: "cut a section out of an audio file",
     intro: "Enter a start time and an end time in seconds and keep only that part of the recording, whether it is a ringtone, a quote or a clip from a longer take. The result is a WAV file. Decoding and cutting happen in your browser, so the audio is not uploaded.",
     steps: ["Drop your audio file. Video files work too, and the sound is used.", "Set Start (seconds), for example 12.5.", "Set End (seconds). Use 0 to keep everything to the end.", "Choose the WAV quality and download the trimmed file."],
-    faq: [["What format is the result?", "Always WAV, in 16-bit, 24-bit or 32-bit float. It is larger than an MP3, because WAV is not compressed."], ["Can it save an MP3?", "No. Output is WAV only."], ["Can I type times like 1:30?", "No, times are in seconds. 1:30 is 90."], ["Can I keep two separate sections?", "Not in one run. Trim each section, then use Audio Joiner."]],
-    related: ["audio-joiner", "remove-silence-audio", "audio-fade-in-out", "audio-to-wav"],
+    faq: [["What format is the result?", "Always WAV, in 16-bit, 24-bit or 32-bit float. It is larger than an MP3, because WAV is not compressed."], ["Can it save an MP3?", "No. Output is WAV only. For a smaller file, run the result through Audio Compressor, which saves M4A or Ogg."], ["Can I type times like 1:30?", "No, times are in seconds. 1:30 is 90."], ["Can I keep two separate sections?", "Not in one run. Trim each section, then use Audio Joiner."]],
+    related: ["audio-joiner", "remove-silence-audio", "audio-fade-in-out", "audio-to-wav", "audio-compressor", "audio-recorder"],
   },
   "audio-spectrogram": {
     keyword: "audio spectrogram", more: ["spectrogram generator", "frequency analyzer online", "detect pitch of audio", "audio frequency visualizer", "fft audio analysis"],
@@ -242,8 +242,8 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
     h1: "pull the sound out of a video",
     intro: "Drop a video and get its audio track as a WAV file. It works on the files your browser is able to decode, which often covers MP4, WebM and MOV. Everything happens on your device, so the video is not uploaded. Large videos use a lot of memory.",
     steps: ["Drop one or more video files onto the tool.", "Choose WAV quality: 16-bit, 24-bit or 32-bit float.", "Run the tool.", "Download the WAV. It is named after the video with -audio added."],
-    faq: [["Can I get an MP3?", "No. The output is always WAV, which is bigger but lossless."], ["Why does it fail on some videos?", "It relies on your browser to decode the file. Formats or codecs your browser cannot play will not work, and a video with no sound has nothing to extract."], ["Does it change the video?", "No. Your original video is untouched and only a new audio file is created."], ["Will it work on a long video?", "It decodes the whole audio in memory, so a very long file can be slow or fail on a low-memory device."]],
-    related: ["audio-to-wav", "remove-audio-from-video", "audio-trimmer", "video-metadata"],
+    faq: [["Can I get an MP3?", "No. The output is always WAV, which is bigger but lossless. Audio Compressor can turn it into a smaller M4A or Ogg."], ["Why does it fail on some videos?", "It relies on your browser to decode the file. Formats or codecs your browser cannot play will not work, and a video with no sound has nothing to extract."], ["Does it change the video?", "No. Your original video is untouched and only a new audio file is created."], ["Will it work on a long video?", "It decodes the whole audio in memory, so a very long file can be slow or fail on a low-memory device."]],
+    related: ["audio-to-wav", "remove-audio-from-video", "audio-trimmer", "video-metadata", "audio-compressor"],
   },
   "change-audio-volume": {
     keyword: "change audio volume", more: ["make audio louder", "increase volume of audio file", "lower audio volume", "boost mp3 volume", "amplify audio online"],
@@ -306,7 +306,7 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
     intro: "Peak normalization finds the loudest point in a recording and scales the whole file so that point hits your chosen level. The default is -1 dBFS, which leaves a little headroom. The tool tells you how many decibels it changed. It runs on your device and is not uploaded.",
     steps: ["Drop your audio file or files.", "Set Loudest peak (dBFS). 0 is the maximum, and -1 is a safe default.", "Choose WAV quality.", "Run the tool. The result tells you the change in dB. Download the WAV."],
     faq: [["Is this the same as loudness normalization (LUFS)?", "No. It matches peaks, not perceived loudness, so two files normalized to the same peak can still sound different in volume."], ["Does it compress or limit the sound?", "No. It applies one gain to the whole file, so the dynamics stay the same."], ["Can it make a quiet recording louder?", "Yes, if the loudest point is below your target. A noisy quiet file will have its noise raised too."], ["What format does it save?", "WAV only."]],
-    related: ["change-audio-volume", "audio-inspector", "remove-silence-audio", "audio-fade-in-out"],
+    related: ["change-audio-volume", "audio-inspector", "remove-silence-audio", "audio-fade-in-out", "audio-cleaner", "video-sound-cleaner"],
   },
   "remove-silence-audio": {
     keyword: "remove silence from audio", more: ["cut silence from audio", "trim pauses from recording", "silence remover", "remove dead air from podcast", "delete quiet parts of audio"],
@@ -315,6 +315,6 @@ export const TOOL_SEO_S13: Record<string, PageCopy> = {
     intro: "This tool finds stretches where the sound stays below a level you choose and removes them, which tightens up a podcast, a voice memo or an interview. You decide how long a gap must be before it is cut and how much quiet to leave behind so the speech still breathes. It runs on your device.",
     steps: ["Drop your audio file or files.", "Set Counts as silent below (dBFS). The starting value is -40.", "Set Only cut gaps longer than (seconds), and Leave this much quiet at each cut (seconds).", "Choose WAV quality, run the tool and download the WAV. The result says how many gaps were removed."],
     faq: [["Will it cut quiet words by mistake?", "It can if your threshold is too high. Lower it, for example to -50 or -60, and keep some quiet at each cut."], ["What if my recording has background noise?", "Noise above the threshold counts as sound, so the gaps will not be cut. Raise the threshold toward -30 to treat the noise as silence."], ["What does Leave this much quiet do?", "It keeps a short pause at each cut, so the words do not run together."], ["Does it keep the original format?", "No. The result is a WAV."]],
-    related: ["audio-trimmer", "normalize-audio", "change-audio-tempo", "audio-joiner"],
+    related: ["audio-trimmer", "normalize-audio", "change-audio-tempo", "audio-joiner", "audio-cleaner"],
   },
 };

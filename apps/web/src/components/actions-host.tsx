@@ -36,7 +36,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
   const depth = useRef(0);
 
   const open = useCallback(async (list: File[] | FileInput[], actionId?: string, at?: { x: number; y: number }) => {
-    setBusy(true); setPanel(null); setAsk(null); setTold(null); setFind(null);
+    setBusy(true); setSheet(null); setPanel(null); setAsk(null); setTold(null); setFind(null);
     try {
       const files = list.length && fromFileInput(list[0]!) ? (list as FileInput[]) : (await readFiles(list as File[])).files;
       if (!files.length) { setNote("That file couldn’t be read."); return null; }
@@ -157,11 +157,12 @@ export function ActionsHost({ children }: { children: ReactNode }) {
     if (!session || find !== null) return;
     const h = (e: KeyboardEvent) => {
       const n = spec?.actions.length ?? 0;
-      if (e.key === "Escape") { e.stopPropagation(); if (session.sub) setSession({ ...session, sub: undefined }); else setSession(null); }
+      if (e.key === "Escape") { e.stopPropagation(); setActive(-1); if (session.sub) setSession({ ...session, sub: undefined }); else setSession(null); }
       else if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) { e.preventDefault(); run(spec!.actions[Number(e.key) - 1]!, session); }
       else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % n); }
       else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a <= 0 ? n - 1 : a - 1)); }
-      else if (e.key === "Enter" && active >= 0) { e.preventDefault(); run(spec!.actions[active]!, session); }
+      else if (e.key === "Enter" && (e.target as Element | null)?.closest?.("button")) return;   // Back and the small moves beside a slice answer for themselves
+      else if (e.key === "Enter" && active >= 0) { e.preventDefault(); e.stopPropagation(); /* or a focused slice would run it a second time */ run(spec!.actions[active]!, session); }
       else if (e.key === "Backspace" && session.sub) { e.preventDefault(); setSession({ ...session, sub: undefined }); setActive(-1); }
       else if (e.key.length === 1 && /\S/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); setFind(e.key); }   // start typing to search
     };
@@ -190,7 +191,7 @@ export function ActionsHost({ children }: { children: ReactNode }) {
       {showing && spec && (
         <div className="wheel-layer" onMouseDown={(e) => { if (e.target === e.currentTarget) { setSession(null); setDrag(null); setFind(null); } }} role="presentation">
           <div className="wheel-pos" style={{ left: pos.x, top: pos.y }}>
-            {find !== null && session && home ? <WheelFind start={find} actions={home.actions} kind={session.kind} count={session.files.length} onPick={(a) => run(a, session)} onTool={(id) => { const f = session.files; setSession(null); setFind(null); void openTool(id, f, router); }} onClose={() => setFind(null)} />
+            {find !== null && session && home ? <WheelFind start={find} actions={home.actions} kind={session.kind} count={session.files.length} onPick={(a) => run(a, session)} onTool={(id) => { const f = session.files; setSession(null); setFind(null); void openTool(id, f, router).catch((e) => setTold({ text: errMsg(e), bad: true })); }} onClose={() => setFind(null)} />
             : <Wheel items={spec.actions} center={spec.center} active={active} onActive={(i) => { setActive(i); setSub(-1); }} size={size}
               hint={sys && !session?.sub ? "type to search" : session ? (session.sub ? undefined : `${session.files.length} file${session.files.length > 1 ? "s" : ""} ready`) : "drop on a move"}
               preview={preview} dragging={!!drag && !session} outName={(i) => { const a = spec.actions[i]; return a ? outputHint(a, (session?.kind ?? drag?.kind ?? "other") as Kind, session?.files[0]?.name) : undefined; }}

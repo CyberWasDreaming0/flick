@@ -15,7 +15,7 @@ export function checkAadhaar(raw: string): { valid: true } | { valid: false; rea
 }
 
 // ---- IBAN ----
-const IBAN_LEN: Record<string, number> = Object.fromEntries("AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 LT20 LU20 LV21 MC27 MD24 ME22 MK19 MR27 MT31 MU30 NL18 NO15 PK24 PL28 PS29 PT25 QA29 RO24 RS22 SA24 SC31 SE24 SI19 SK24 SM27 TN24 TR26 UA29 VA22 VG24 XK20".split(" ").map((x) => [x.slice(0, 2), Number(x.slice(2))]));
+const IBAN_LEN: Record<string, number> = Object.fromEntries("AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BI27 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DJ27 DK18 DO28 EE20 EG29 ES24 FI18 FK18 FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HN28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 LT20 LU20 LV21 LY25 MC27 MD24 ME22 MK19 MN20 MR27 MT31 MU30 NI28 NL18 NO15 OM23 PK24 PL28 PS29 PT25 QA29 RO24 RS22 RU33 SA24 SC31 SD18 SE24 SI19 SK24 SM27 SO23 SV28 TN24 TR26 UA29 VA22 VG24 XK20 YE30".split(" ").map((x) => [x.slice(0, 2), Number(x.slice(2))]));
 export function checkIban(raw: string): { valid: true; country: string; pretty: string } | { valid: false; reason: string } {
   const s = raw.replace(/[\s-]/g, "").toUpperCase();
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(s)) return { valid: false, reason: "An IBAN starts with 2 letters and 2 digits, then letters and digits." };
@@ -137,6 +137,13 @@ export function linesToList(text: string, delim: string, quote: Quote, trim: boo
 }
 export function listToLines(text: string, delim: string, trim: boolean): string {
   const d = delim === "\\t" ? "\t" : trim && delim.trim() ? delim.trim() : delim;
-  const strip = (s: string) => s.replace(/^[\[({]\s*|\s*[\])}]$/g, "");
+  // Only a bracket pair around the whole list is a wrapper: keep the ")" in: apple, banana (ripe)
+  const strip = (s: string) => {
+    const close = ({ "[": "]", "(": ")", "{": "}" } as Record<string, string>)[s[0] ?? ""];
+    if (!close || !s.endsWith(close)) return s;
+    let depth = 0;
+    for (let i = 0; i < s.length - 1; i++) { if (s[i] === s[0]) depth++; else if (s[i] === close && --depth === 0) return s; }
+    return s.slice(1, -1).trim();
+  };
   return strip(text.trim()).split(d || ",").map((s) => { let x = trim ? s.trim() : s; x = x.replace(/^(["'`])(.*)\1$/s, (_, q: string, body: string) => (q === "'" ? body.replace(/''/g, "'") : body)); return x; }).filter((s) => s !== "").join("\n");
 }

@@ -95,6 +95,8 @@ export function zonedToUtc(y: number, mo: number, d: number, h: number, mi: numb
   let t = guess - o1 * 60000;
   const o2 = tzOffsetMinutes(t, tz);
   if (o2 !== o1) t = guess - o2 * 60000;
+  // A time skipped when clocks go forward moves on by the gap (02:30 becomes 03:30), never back.
+  if (o2 !== o1 && tzOffsetMinutes(t, tz) !== o2) t = guess - Math.min(o1, o2) * 60000;
   return t;
 }
 export function fmtZoned(ms: number, tz: string): string {

@@ -19,6 +19,7 @@ describe("private data", () => {
     const card = f[2]!; expect(card.x).toBeLessThan(50); expect(card.x + card.w).toBeGreaterThan(240); expect(f.every((x) => !x.masked.includes("4111 1111"))).toBe(true);
   });
   it("still covers a card whose digit was misread, one cover per line", () => { expect(findPrivate(words("4111 1111 1111 1112"))[0]!.kind).toBe("Card number"); const s = findPrivate(words("pay 4111 1111", "1111 1111 now")); expect(s).toHaveLength(2); });
+  it("covers misread cards written without spaces, and Amex", () => { for (const t of ["4111111111111112", "3782 822463 10006"]) { const f = findPrivate(words(`Card ${t} ok`)); expect(f, t).toHaveLength(1); expect(f[0]!.x).toBeLessThan(60); } });
   it("leaves ordinary text alone", () => { expect(findPrivate(words("Version 2.4.1 shipped on 12 May 2026", "Total 1,234.50 for 12 items", "Room 1204, 3rd floor"))).toEqual([]); expect(findPrivate([])).toEqual([]); });
 });
 describe("scanning", () => {

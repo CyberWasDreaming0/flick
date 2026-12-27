@@ -5,6 +5,7 @@ import { GeistPixelSquare, GeistPixelGrid } from "geist/font/pixel";
 import "../styles/globals.css";
 import { ActionsHost } from "@/components/actions-host";
 import { Analytics } from "@/components/analytics";
+import { FeedbackHost } from "@/components/feedback";
 import { BRAND } from "@/lib/brand";
 import { STATIC_PAGES } from "@/lib/seo/pages";
 
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${GeistPixelSquare.variable} ${GeistPixelGrid.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body><ActionsHost>{children}</ActionsHost><Analytics /></body>
+      <body><ActionsHost>{children}</ActionsHost><FeedbackHost /><Analytics /></body>
     </html>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { unzlibSync } from "fflate";
 import { ToolError, type FileInput } from "@flick/core";
 import { noopCtx } from "../util";
@@ -184,6 +184,13 @@ describe("metadata and size", () => {
     expect(out.getAuthor()).toBeUndefined();
     expect(r.text).toContain("Title");
   });
+  it("removes metadata hidden on pages and pictures too", async () => {
+    const d = await PDFDocument.create(), p = d.addPage();
+    p.node.set(PDFName.of("Metadata"), d.context.register(d.context.stream("<x>GPS-SECRET</x>"))); p.node.set(PDFName.of("PieceInfo"), d.context.obj({ App: { Private: PDFName.of("PIECESECRET") } }));
+    const src = await d.save({ useObjectStreams: false }), latin = (b: Uint8Array) => new TextDecoder("latin1").decode(b); expect(latin(src)).toContain("GPS-SECRET");
+    const r = await run("pdf-remove-metadata", [mk("m.pdf", src)]), out = await (await PDFDocument.load(r.files![0]!.bytes)).save({ useObjectStreams: false });
+    expect(latin(out)).not.toContain("GPS-SECRET"); expect(latin(out)).not.toContain("PIECESECRET"); expect(r.text).toContain("inside pages or pictures");
+  });
   it("compress is honest when nothing is saved", async () => {
     const f = await makePdf(2);
     const r = await run("pdf-compress", [f]);
@@ -327,6 +334,8 @@ describe("browser tools (pure parts)", () => {
     expect(m[0]!.h).toBeCloseTo(12.5);
     expect(findTextMatches([item], ["john smith"], true, 0)).toHaveLength(0);
     expect(findTextMatches([item], ["  "], false, 0)).toHaveLength(0);
+    // "İ" lower-cases to two characters and must not shift the box; a no-break space is still a space
+    const at = (str: string) => findTextMatches([{ ...item, str }], ["john smith"], false, 0)[0]; expect(at("İİİİ John Smith")).toEqual(at("IIII John Smith")); expect(at("Hi John\u00a0Smith")).toBeTruthy();
     expect(findTextMatches([item], ["o"], false, 1).length).toBeGreaterThan(1);
   });
   it("crops screenshot regions and rejects empty ones", () => {

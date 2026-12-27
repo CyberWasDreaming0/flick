@@ -60,10 +60,10 @@ export const TOOL_SEO_B: Record<string, PageCopy> = {
     keyword: "pdf to text", more: ["extract text from pdf", "pdf to txt", "copy text from pdf"],
     title: "PDF to Text: Extract Text from a PDF Online", desc: "Pull the text out of a PDF and copy or download it. Works on PDFs that contain real text; scanned pages have none. Runs on your device.",
     h1: "Extract text from a PDF",
-    intro: "Drop a PDF and get its text back, with optional page break markers. It reads the text layer of the file, so scanned pages that are only pictures give no text, because there is no OCR. It runs on your device.",
+    intro: "Drop a PDF and get its text back, with optional page break markers. It reads the text layer of the file, so scanned pages that are only pictures give no text here. Use Image to Text (OCR) for those. It runs on your device.",
     steps: ["Add your PDF.", "Choose whether to mark page breaks.", "Run the tool.", "Copy the text or download it."],
-    faq: [["Does it work on scanned PDFs?", "No. A scanned page is a picture, and reading it would need OCR, which this tool does not have yet."], ["Is formatting kept?", "You get plain text without fonts, tables or images."], ["Is my PDF uploaded?", "No."]],
-    related: ["pdf-to-images", "word-counter", "pdf-split", "pdf-metadata"],
+    faq: [["Does it work on scanned PDFs?", "No. A scanned page is a picture, and reading it needs OCR. Use the Image to Text (OCR) tool, which reads scanned PDFs."], ["Is formatting kept?", "You get plain text without fonts, tables or images."], ["Is my PDF uploaded?", "No."]],
+    related: ["pdf-to-images", "word-counter", "pdf-split", "pdf-metadata", "image-to-text", "document-to-text"],
   },
   "pdf-to-images": {
     keyword: "pdf to image", more: ["convert pdf to png", "convert pdf to jpg", "pdf pages to pictures"],
@@ -108,7 +108,7 @@ export const TOOL_SEO_B: Record<string, PageCopy> = {
     intro: "Add several files and download them as one ZIP archive. The zipping happens on your device, so nothing is uploaded.",
     steps: ["Add your files.", "Run the tool.", "Download the ZIP."],
     faq: [["How many files can I add?", "Up to 500."], ["Does it unzip files?", "No, it only creates archives."], ["Are the files uploaded?", "No."]],
-    related: ["batch-file-renamer", "file-checksum", "file-inspector", "pdf-merge"],
+    related: ["batch-file-renamer", "file-checksum", "file-inspector", "pdf-merge", "zip-with-password"],
   },
   "image-background": {
     keyword: "add background to image", more: ["screenshot background", "gradient background image", "screenshot mockup"],

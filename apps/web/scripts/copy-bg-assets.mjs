@@ -1,6 +1,6 @@
-// Background remover assets, all served from this site: the ONNX Runtime WebAssembly build and two segmentation models (rembg releases: u2netp = U²-Net-P, Apache-2.0; silueta = MIT).
+// Background remover assets, all served from this site: the ONNX Runtime WebAssembly build and the small segmentation model (rembg release: silueta, MIT). The BiRefNet models are fetched by the browser instead, see packages/tools/src/bgremove/bg-lib.ts.
 // Models are downloaded once into apps/web/.cache/models (checksum verified), then copied to public/bg. Large models are split in two so every file stays under the 25 MB limit of common static hosts.
-import { copyFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
+import { rmSync, copyFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,11 +10,11 @@ const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const out = here("../public/bg"), cache = here("../.cache/models");
 mkdirSync(join(out, "ort"), { recursive: true }); mkdirSync(join(out, "models"), { recursive: true }); mkdirSync(cache, { recursive: true });
 const ort = here("../node_modules/onnxruntime-web/dist");   // resolves through the pnpm symlink; the package does not export package.json
-for (const f of ["ort-wasm-simd-threaded.wasm", "ort-wasm-simd-threaded.mjs"]) copyFileSync(join(ort, f), join(out, "ort", f));
+for (const f of ["ort-wasm-simd-threaded.wasm", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.jspi.wasm", "ort-wasm-simd-threaded.jspi.mjs"]) copyFileSync(join(ort, f), join(out, "ort", f));
 
+rmSync(join(out, "models", "u2netp.onnx"), { force: true });   // left by older builds
 const BASE = "https://github.com/danielgatis/rembg/releases/download/v0.0.0";
 const MODELS = [
-  { file: "u2netp.onnx", sha: "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8", parts: 1 },
   { file: "silueta.onnx", sha: "75da6c8d2f8096ec743d071951be73b4a8bc7b3e51d9a6625d63644f90ffeedb", parts: 2 },
 ];
 const sha = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");

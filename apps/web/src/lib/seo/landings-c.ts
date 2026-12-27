@@ -20,7 +20,7 @@ export const LANDINGS_C: LandingCopy[] = [
     intro: "Most online OCR sites upload your file to a server. This one does not: the recognition engine runs inside your browser tab. Use it for receipts, ID cards, forms, book pages and screenshots, then copy the text or save a searchable PDF.",
     steps: ["Drop a scan, photo or PDF.", "Choose one to three languages.", "Check the result against the picture, with Show words if you like.", "Copy it, save it as .txt, or download a searchable PDF."],
     faq: [["What makes this OCR private?", "The engine and language files are downloaded once from this site and run locally. Your file never leaves the device."], ["Does it need an account or credits?", "No account, no credits and no trial."], ["Does it keep the layout?", "It keeps line breaks and paragraphs. The Searchable PDF option keeps the original picture with an invisible text layer on top."], ["Is it open source?", "Yes. The app is MIT licensed and uses the open Tesseract engine."]],
-    related: ["image-to-text", "pdf-to-text", "pdf-merge", "pdf-compress"],
+    related: ["image-to-text", "pdf-to-text", "pdf-merge", "pdf-compress", "scan-to-pdf"],
   },
   {
     slug: "pdf-ocr", tool: "image-to-text",
@@ -30,7 +30,7 @@ export const LANDINGS_C: LandingCopy[] = [
     intro: "A scanned PDF is only pictures of pages, so you cannot search or copy it. Drop it here and each page is read, then you can copy the text or download a new PDF that looks the same but has real, searchable text.",
     steps: ["Drop your scanned PDF (up to 60 pages).", "Choose the language of the document.", "Wait while each page is read. The first page is slowest because the language loads.", "Download Searchable PDF, or copy the text."],
     faq: [["Does it change how my PDF looks?", "No. The searchable PDF keeps the page pictures and adds an invisible text layer."], ["Is there a page limit?", "Up to 60 pages per session, and files up to 60 MB."], ["Is my PDF uploaded?", "No. It is processed in your browser."], ["Can I OCR a password-protected PDF?", "Remove the password first with the Unlock PDF tool, then drop it in here."]],
-    related: ["image-to-text", "pdf-unlock", "pdf-to-text", "pdf-compress"],
+    related: ["image-to-text", "pdf-unlock", "pdf-to-text", "pdf-compress", "scan-to-pdf"],
   },
   {
     slug: "hindi-ocr", tool: "image-to-text", preset: { lang: "hin" },
@@ -68,8 +68,8 @@ export const LANDINGS_C: LandingCopy[] = [
     title: "Free remove.bg Alternative: Unlimited, Private", desc: "A free alternative to paid background removers: unlimited pictures, full resolution, no watermark, no account, and nothing leaves your device.",
     h1: "A free background remover with no limits",
     intro: "Paid background removers charge for full resolution or add a watermark to free results. This one runs on your own device, so there is no per-picture cost: save full-size PNGs, process a batch and download them as a ZIP.",
-    steps: ["Drop up to 40 pictures.", "Pick Best quality for hair and fine detail, or Fast for simple objects.", "Touch up any picture with the brush.", "Download each picture, or all of them as a ZIP."],
-    faq: [["Is the output full resolution?", "Yes. Choose Original in Save, and the mask is applied to your full-size picture."], ["Is there a daily limit?", "No."], ["How does the quality compare?", "It handles clear subjects very well. For hair, glass and cluttered scenes, expect to use the brush. It is a free open model, not a paid service."], ["How big is the download?", "The model is 4.5 MB (Fast) or 44 MB (Best quality), downloaded once from this site and kept by your browser."]],
+    steps: ["Drop up to 40 pictures.", "Leave the quality on Auto, or pick Lite for a smaller download or Full for the most detail.", "Touch up any picture with the brush.", "Download each picture, or all of them as a ZIP."],
+    faq: [["Is the output full resolution?", "Yes. Choose Original in Save, and the mask is applied to your full-size picture."], ["Is there a daily limit?", "No."], ["How does the quality compare?", "It uses BiRefNet, an open model that keeps soft edges such as hair and fur. Glass and cluttered scenes can still need the brush."], ["How big is the download?", "The model is 94 MB (Lite) or 451 MB (Full), downloaded once from Hugging Face and kept by your browser. Your pictures are never sent anywhere."]],
     related: ["background-remover", "image-compressor", "image-resizer", "image-to-text"],
   },
   {
@@ -80,7 +80,7 @@ export const LANDINGS_C: LandingCopy[] = [
     intro: "Record your screen straight from the browser: the whole display, a window or one tab, with your microphone and computer audio. There is nothing to install, no watermark and no time limit, and the video never leaves your device.",
     steps: ["Pick your sound and quality options.", "Press Start recording and choose what to share.", "Record, pause and stop whenever you like.", "Download the video, or trim it, turn it into a GIF or compress it."],
     faq: [["Is it really free?", "Yes. No account, no watermark, no limit on length."], ["Does it record audio?", "Yes: the microphone, and computer audio when you share a tab or a screen with Share audio ticked."], ["Where is the video saved?", "On your device. It is never uploaded."], ["What can I do with the recording?", "Download it, or send it straight to Trim Video, Video to GIF or Compress Video."]],
-    related: ["screen-recorder", "trim-video", "video-to-gif", "compress-video"],
+    related: ["screen-recorder", "trim-video", "video-to-gif", "compress-video", "audio-recorder", "burn-subtitles"],
   },
   {
     slug: "record-screen-and-webcam", tool: "screen-recorder",
@@ -90,7 +90,7 @@ export const LANDINGS_C: LandingCopy[] = [
     intro: "Show your screen and yourself in the same video, like Loom, without an account or a recording limit. Turn on Webcam, choose which corner the bubble sits in and how large it is, add your microphone, and record. The bubble is mirrored so it feels natural, and everything is saved on your device.",
     steps: ["Tick Microphone and Show my face in a bubble.", "Pick the bubble's corner and size.", "Press Start recording, allow the camera and microphone, and choose what to share.", "Stop, preview, and download the video."],
     faq: [["Can I choose where my face appears?", "Yes: any of the four corners, in small, medium or large."], ["Is there a time limit like Loom's free plan?", "No. There is no limit and no watermark."], ["Is the video uploaded to a server?", "No. It is recorded and saved on your device."], ["Why is my camera not showing?", "Your browser may have blocked it. Allow the camera for this site and try again."]],
-    related: ["screen-recorder", "trim-video", "compress-video", "video-converter"],
+    related: ["screen-recorder", "trim-video", "compress-video", "video-converter", "video-joiner"],
   },
   {
     slug: "resume-builder", tool: "resume-builder", primary: true,

@@ -70,5 +70,10 @@ describe("documents", () => {
     const r = await officeToPdf.run({ files: [file("big.xlsx", writeXlsx(rows)), file("x.docx", writeDocx([{ kind: "p", runs: [{ text: "Hi" }] }], "x")), file("bad.xlsx", "zzz")] }, { page: "a4" }, noopCtx());
     expect(r.files!.map((f) => f.name)).toEqual(["big.pdf", "x.pdf"]); expect(r.text).toContain("bad.xlsx"); const d = await PDFDocument.load(r.files![0]!.bytes); expect(d.getPageCount()).toBeGreaterThan(4); expect(d.getPage(0).getWidth()).toBeGreaterThan(d.getPage(0).getHeight());
   });
+  it("Excel to PDF keeps every word of a cell taller than a page, and copes with one endless word", async () => {
+    const long = `${Array.from({ length: 1500 }, (_, i) => `w${i}`).join(" ")} LASTWORD`;
+    const r = await officeToPdf.run({ files: [file("t.xlsx", writeXlsx([["Note", "B"], [long, "x"], ["x".repeat(32000), "y"], ["after", "z"]]))] }, { page: "a4" }, noopCtx());
+    const t = await documentToText.run({ files: [file("t.pdf", r.files![0]!.bytes, "application/pdf")] }, {}, noopCtx()); for (const w of ["w0", "w700", "w1499", "LASTWORD", "after"]) expect(t.text).toContain(w);
+  });
   it("columns never exceed the page", () => { const w = columnWidths([["x".repeat(500), "a", "b"]], (s) => s.length * 5, 500, 4); expect(w.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(500.01); expect(Math.min(...w)).toBeGreaterThanOrEqual(26); });
 });

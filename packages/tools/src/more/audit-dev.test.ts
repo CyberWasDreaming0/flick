@@ -161,3 +161,12 @@ describe("every audited tool", () => {
     expect(bad).toEqual([]);
   }, 60_000);
 });
+
+describe("very long or huge input", () => {
+  it("email pattern stays fast on one long word and still matches", async () => {
+    const t = Date.now(); expect(await txt("regex-patterns", "a".repeat(100000))).toContain("No matches"); expect(Date.now() - t).toBeLessThan(2000);
+    expect(await txt("regex-patterns", "x ada@example.com,bo@b.org")).toContain("Matches (2)");
+  });
+  it("user agent inspector refuses oversized text", () => fails("user-agent-inspector", "a".repeat(100000)));
+  it("csv analyzer never prints Infinity", async () => { expect(await txt("csv-analyzer", "n\n1\n1e999")).not.toContain("Infinity"); });
+});

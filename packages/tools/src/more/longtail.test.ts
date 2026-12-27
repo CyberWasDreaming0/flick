@@ -117,3 +117,7 @@ describe("image maths", () => {
     const easy = await fitToBytes(enc, 10_000_000); expect(easy.quality).toBe(0.95);
   });
 });
+
+describe("GST rounding", () => {
+  it("rounds half a paisa up", () => { expect(gst(4.3, 5, "add", true)).toMatchObject({ gst: 0.22, gross: 4.52 }); expect(gst(1000, 18, "add", false)).toMatchObject({ gst: 180, cgst: 90, sgst: 90 }); });
+});

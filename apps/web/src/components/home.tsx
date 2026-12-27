@@ -26,7 +26,7 @@ export function ToolList({ ids }: { ids: string[] }) {
 
 export function Home() {
   const router = useRouter();
-  const { openPalette } = useApp();
+  const { openPalette, toast } = useApp();
   const [q, setQ] = useState("");
   const [dropped, setDropped] = useState<{ files: File[]; det: Detected; matches: ToolDefinition[]; note?: string } | null>(null);
   const recent = recentStore.use(), favs = favoritesStore.use();
@@ -40,7 +40,7 @@ export function Home() {
     setDropped({ files, det: detectFile(first.name, first.type, new Uint8Array(0)), matches: [] }); setDetecting(true); setReadP(0);
     let head: Uint8Array;
     try { head = await readWithProgress(first.size > 64_000_000 ? first.slice(0, 5_000_000) as File : first, (p) => { if (me === token.current) setReadP(first.size > 64_000_000 ? 1 : p); }); }
-    catch { if (me === token.current) { setDetecting(false); setDropped(null); } return; }
+    catch { if (me === token.current) { setDetecting(false); setDropped(null); toast("That file couldn’t be read."); } return; }
     const wait = 900 - (performance.now() - t0); if (wait > 0) await new Promise((r) => setTimeout(r, wait));   // small files read instantly; keep the reveal visible
     if (me !== token.current) return;
     const det = detectFile(first.name, first.type, head.subarray(0, 5_000_000));
@@ -48,7 +48,7 @@ export function Home() {
     if (files.length > 1) matches = matches.filter((t) => (t.accepts.max ?? 1) > 1);
     setDetecting(false);
     setDropped({ files, det, matches, note: det.mismatch ? `The name says one thing but the contents look like ${kindLabel[det.kind] ?? det.kind}. Showing tools for the contents.` : undefined });
-  }, []);
+  }, [toast]);
   useEffect(() => {
     const early = takeDropped(); if (early.length) void onFiles(early);
     const h = (e: Event) => void onFiles((e as CustomEvent<File[]>).detail);
@@ -56,8 +56,7 @@ export function Home() {
   }, [onFiles]);
   const prog = useProgress(detecting, readP, 500);
   async function pick(t: ToolDefinition) {
-    const { files } = await readFiles(dropped!.files);
-    setPending(files); router.push(`/tools/${t.id}/`);
+    try { const { files } = await readFiles(dropped!.files); setPending(files); router.push(`/tools/${t.id}/`); } catch { toast("That file couldn’t be read."); }
   }
 
   const first = dropped?.files[0];
@@ -87,7 +86,7 @@ export function Home() {
             </div>
             <div className="section-label">{detecting ? "Reading…" : "Open with"}</div>
             {detecting ? null : dropped.matches.length ? <div className="matches">{dropped.matches.map((t, i) => <button key={t.id} className="tool-row chip-in" style={{ animationDelay: `${i * 30}ms`, textAlign: "left" }} onClick={() => pick(t)}><span className="ico" data-cat={t.category}><PixelIcon name={toolIcon(t)} /></span><div className="grow"><h3>{t.name}</h3><p>{t.description}</p></div><PixelIcon name="chevron" size={18} /></button>)}</div>
-              : <div className="empty"><h3>No tool for this one yet</h3><p>We can’t do anything useful with {kindLabel[dropped.det.kind]?.toLowerCase()} files. Try “File Inspector” to see what it contains.</p><Link className="btn btn-secondary" href="/tools/file-inspector/" onClick={async () => { setPending((await readFiles(dropped.files)).files); }}>Open File Inspector</Link></div>}
+              : <div className="empty"><h3>No tool for this one yet</h3><p>We can’t do anything useful with {kindLabel[dropped.det.kind]?.toLowerCase()} files. Try “File Inspector” to see what it contains.</p><Link className="btn btn-secondary" href="/tools/file-inspector/" onClick={(e) => { const t = getTool("file-inspector"); if (t) { e.preventDefault(); void pick(t); } }}>Open File Inspector</Link></div>}
           </div>
         ) : (
           <DropZone onFiles={(f) => void onFiles(f)} title="Drop to upload" overTitle="Release to upload" hint="JPG, PNG, PDF, JSON, CSV and more">

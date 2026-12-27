@@ -117,16 +117,17 @@ async function transcode(f: FileInput, o: TranscodeOpts, ctx: ToolContext): Prom
     const rvfc = (video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback?.bind(video);
     const schedule = (fn: () => void) => (rvfc ? rvfc(fn) : requestAnimationFrame(fn));
     await new Promise<void>((resolve) => {
+      const finished = () => { clearInterval(watch); resolve(); };
       const tick = () => {
-        if (ctx.signal.aborted) return resolve();
+        if (ctx.signal.aborted) return finished();
         draw();
         ctx.onProgress(Math.min(0.99, (video.currentTime - range.start) / (range.end - range.start)), "Recording in real time");
-        if (video.ended || video.currentTime >= range.end - 0.02) return resolve();
+        if (video.ended || video.currentTime >= range.end - 0.02) return finished();
         schedule(tick);
       };
       // Frame callbacks stop with the last picture. When the sound runs longer, only these notice the end (or a Cancel).
-      video.addEventListener("ended", () => resolve(), { once: true });
-      const watch = setInterval(() => { if (!ctx.signal.aborted && !video.ended && video.currentTime < range.end - 0.02) return; clearInterval(watch); resolve(); }, 100);
+      video.addEventListener("ended", finished, { once: true });
+      const watch = setInterval(() => { if (!ctx.signal.aborted && !video.ended && video.currentTime < range.end - 0.02) return; finished(); }, 100);
       tick();
     });
     video.pause();
@@ -399,7 +400,7 @@ export const videoJoiner = mk({
           const draw = () => { g.fillRect(0, 0, W, H); g.drawImage(video, (W - w) / 2, (H - h) / 2, w, h); };
           draw(); try { await video.play(); } catch { throw new ToolError("The browser would not start playing the video. Click Run again, and keep this tab open and in front."); }
           if (rec.state === "inactive") rec.start(1000); else rec.resume();
-          await new Promise<void>((res) => { const tick = () => { if (ctx.signal.aborted || video.ended || video.currentTime >= v.duration - 0.02) return res(); draw(); ctx.onProgress(Math.min(0.99, (done + video.currentTime) / all), `Video ${i + 1} of ${fs.length}`); requestAnimationFrame(tick); }; tick(); });
+          await new Promise<void>((res) => { const over = () => ctx.signal.aborted || video.ended || video.currentTime >= v.duration - 0.02, finished = () => { clearInterval(watch); res(); }, watch = setInterval(() => { if (over()) finished(); }, 100); const tick = () => { if (over()) return finished(); draw(); ctx.onProgress(Math.min(0.99, (done + video.currentTime) / all), `Video ${i + 1} of ${fs.length}`); requestAnimationFrame(tick); }; tick(); });
           rec.pause(); done += v.duration;
         } finally { node?.disconnect(); v.dispose(); }
       }

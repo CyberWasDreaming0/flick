@@ -315,6 +315,6 @@ export const TOOL_SEO_S02: Record<string, PageCopy> = {
     intro: "Type words and place them on a picture, with control over font, size, color and an outline that keeps the text readable on busy backgrounds. Pick any of nine positions. Your images stay on your device.",
     steps: ["Add up to 50 images.", "Type your Text and choose a Font, Text size (% of image width) and Bold.", "Set Text colour, Outline colour (empty for none) and Outline thickness.", "Pick a Position, such as Bottom center, and the Distance from the edge, then run it and download the PNG."],
     faq: [["Can I use it as a watermark?", "You can place text in a corner, but the text is solid. For faded or tiled marks, use the Image Watermark tool."], ["Can I add more than one line?", "Yes. Line breaks you type are kept, and long text wraps to the picture's width."], ["How do I remove the outline?", "Clear the Outline colour box or set the thickness to 0."], ["What file type is saved?", "PNG."]],
-    related: ["add-caption-to-image", "meme-generator", "image-watermark", "social-image-maker"],
+    related: ["add-caption-to-image", "meme-generator", "image-watermark", "social-image-maker", "image-annotator"],
   },
 };

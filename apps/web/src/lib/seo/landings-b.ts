@@ -10,7 +10,7 @@ export const LANDINGS_B: LandingCopy[] = [
     intro: "Open a PDF and edit it the way you would in Sejda or iLovePDF, without uploading it anywhere. Change existing text, add your own, whiteout or redact, highlight, draw, place pictures and signatures, fill forms, and rotate, delete, duplicate or reorder pages.",
     steps: ["Drop a PDF onto the editor.", "Pick a tool and click or drag on the page.", "Arrange pages in the list on the left.", "Choose Download to save the edited PDF."],
     faq: [["Is it really free?", "Yes. There is no watermark, no page limit beyond file size, and no sign-up."], ["Are my PDFs uploaded?", "No. Everything runs on your device."], ["Can I edit existing text?", "Yes. Click Edit text, then a line. The line is replaced using a standard font that is close to the original."], ["Is whiteout safe for secrets?", "Whiteout only hides. Use Redact, which removes the covered text from the file."]],
-    related: ["pdf-editor", "merge-pdf", "split-pdf", "rotate-pdf"],
+    related: ["pdf-editor", "merge-pdf", "split-pdf", "rotate-pdf", "pdf-to-word"],
   },
   {
     slug: "latex-editor", tool: "latex-editor", primary: true,
@@ -250,6 +250,6 @@ export const LANDINGS_B: LandingCopy[] = [
     intro: "Paste text and the counts update. You get words, characters with and without spaces, sentences, lines and a reading time based on 238 words per minute. It runs on your device.",
     steps: ["Paste or type your text.", "Read the counts.", "Edit and see them update."],
     faq: [["How is reading time calculated?", "Word count divided by 238 words per minute."], ["Is my text saved?", "No."], ["Can I drop a text file?", "Yes."]],
-    related: ["case-converter", "remove-duplicate-lines", "sort-lines", "pdf-to-text"],
+    related: ["case-converter", "remove-duplicate-lines", "sort-lines", "pdf-to-text", "read-aloud", "document-summarizer"],
   },
 ];

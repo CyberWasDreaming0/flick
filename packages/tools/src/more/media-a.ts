@@ -265,18 +265,21 @@ export const waveformViewer = defineTool({
     { kind: "boolean", key: "fill", label: "Stretch to fill the height (scale to the loudest peak)", default: false },
   ],
   async run(input, o, ctx) {
-    const fs = needFiles(input), files: OutputFile[] = [], used = new Set<string>(), lines: string[] = [];
+    const fs = needFiles(input), files: OutputFile[] = [], used = new Set<string>(), lines: string[] = [], errors: string[] = [];
     const w = Math.round(Math.min(4000, Math.max(100, optN(o, "width")))), h = Math.round(Math.min(1500, Math.max(50, optN(o, "height"))));
     for (const f of fs) {
       throwIfAborted(ctx);
+      try {
       const a = await decodeAudio(f.bytes, f.name);
       if (!frames(a)) throw new ToolError(`${f.name} has no audio in it.`);
       const pk = computePeaks(mixToMono(a), w), top = peakOf(a);
       const scale = optB(o, "fill") && top > 0 ? 1 / top : 1;
       files.push({ name: uniqueName(`${stem(f.name)}-waveform.png`, used), mime: "image/png", bytes: encodePng(renderWaveform(pk, h, optS(o, "theme") === "light" ? "light" : "dark", scale), w, h) });
       lines.push(`${f.name}: ${mmss(duration(a))}, peak ${fmtDb(top)}`);
+      } catch (e) { if ((e as Error).name === "AbortError") throw e; const m = (e as Error).message; errors.push(m.startsWith(f.name) ? m : `${f.name}: ${m}`); }
     }
-    return { files, text: lines.join("\n"), meta: { images: files.length } };
+    if (!files.length) throw new ToolError(errors.join("\n"));
+    return { files, text: [...lines, ...(errors.length ? ["Some files were skipped:", ...errors] : [])].join("\n"), meta: { images: files.length } };
   },
 });
 
@@ -323,9 +326,10 @@ export const audioSpectrogram = defineTool({
     { kind: "number", key: "range", label: "Brightness range (dB)", default: 80, min: 20, max: 120, step: 5 },
   ],
   async run(input, o, ctx) {
-    const fs = needFiles(input), files: OutputFile[] = [], used = new Set<string>(), lines: string[] = [];
+    const fs = needFiles(input), files: OutputFile[] = [], used = new Set<string>(), lines: string[] = [], errors: string[] = [];
     for (const f of fs) {
       throwIfAborted(ctx);
+      try {
       const a = await decodeAudio(f.bytes, f.name);
       if (frames(a) < 256) throw new ToolError(`${f.name} is too short to analyse.`);
       const mono = mixToMono(a), size = Math.min(4096, Math.max(512, optN(o, "size") || 2048));
@@ -333,8 +337,10 @@ export const audioSpectrogram = defineTool({
       files.push({ name: uniqueName(`${stem(f.name)}-spectrogram.png`, used), mime: "image/png", bytes: encodePng(img.rgb, img.width, img.height) });
       const p = dominantFrequency(mono, a.sampleRate);
       lines.push(`${f.name}: ${p ? `strongest pitch ${p.toFixed(1)} Hz (about ${pitchName(p)})` : "no clear pitch (silence)"}`);
+      } catch (e) { if ((e as Error).name === "AbortError") throw e; const m = (e as Error).message; errors.push(m.startsWith(f.name) ? m : `${f.name}: ${m}`); }
     }
-    return { files, text: lines.join("\n"), meta: { images: files.length } };
+    if (!files.length) throw new ToolError(errors.join("\n"));
+    return { files, text: [...lines, ...(errors.length ? ["Some files were skipped:", ...errors] : [])].join("\n"), meta: { images: files.length } };
   },
 });
 

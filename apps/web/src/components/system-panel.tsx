@@ -12,7 +12,7 @@ import { runTool } from "@/lib/runner";
 /* ---------- small cards: a question, a result line ---------- */
 export function AskCard({ id, onClose, onDone }: { id: string; onClose: () => void; onDone: (text: string | null) => void }) {
   const ask = SYSTEM_MOVES[id]!.ask!, [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
-  const go = async () => { setBusy(true); setErr(null); try { onDone(await runNative(id)); } catch (e) { setErr(errMsg(e)); setBusy(false); } };
+  const go = async () => { setBusy(true); setErr(null); try { onDone(await runNative(id)); } catch (e) { setErr(errMsg(e)); setBusy(false); void desktop()?.core.invoke("editor_layout", { mode: "card" }); /* some moves hide this window first */ } };
   useEsc(onClose);
   return (
     <div className="sys-card" role="alertdialog" aria-modal="true" aria-labelledby="ask-t" aria-describedby="ask-b">
@@ -53,20 +53,21 @@ const Facts = ({ rows }: { rows: [string, string][] }) => <dl className="sys-fac
 /* ---------- clipboard ---------- */
 interface Clip { id: number; text: string; at: number }
 function ClipHistory() {
-  const h = useNative<{ on: boolean; items: Clip[] }>("clip-history"), [done, setDone] = useState<number | null>(null);
-  const act = async (id: string, arg: unknown) => { await runNative(id, arg); await h.load(); };
+  const h = useNative<{ on: boolean; items: Clip[] }>("clip-history"), [done, setDone] = useState<number | null>(null), [err, setErr] = useState<string | null>(null);
+  const act = async (id: string, arg: unknown) => { setErr(null); try { await runNative(id, arg); await h.load(); return true; } catch (e) { setErr(errMsg(e)); return false; } };
   if (h.err) return <Bad>{h.err}</Bad>;
   if (!h.data) return <Wait>Opening…</Wait>;
   if (!h.data.on) return (
     <div className="stack gap-4"><p>Flick can remember the last 50 pieces of text you copy, so you can get one back. It is off until you turn it on.</p>
       <p className="faint" style={{ fontSize: 13 }}>It is kept in memory on this computer only and is gone when Flick quits. Passwords that apps mark as private are never kept.</p>
-      <div><button className="btn btn-primary" onClick={() => void act("clip-history-set", { on: true })}>Turn on history</button></div></div>
+      <div><button className="btn btn-primary" onClick={() => void act("clip-history-set", { on: true })}>Turn on history</button></div>{err && <Bad>{err}</Bad>}</div>
   );
   return (
     <div className="stack gap-3">
       {!h.data.items.length && <p className="faint">Nothing yet. Text you copy from now on appears here.</p>}
-      <ul className="sys-list">{h.data.items.map((c) => <li key={c.id}><button type="button" className="sys-row" onClick={() => void act("clip-copy", { id: c.id }).then(() => setDone(c.id))}><span className="sys-clip">{c.text}</span><small>{done === c.id ? "Copied" : "Copy"}</small></button></li>)}</ul>
+      <ul className="sys-list">{h.data.items.map((c) => <li key={c.id}><button type="button" className="sys-row" onClick={() => void act("clip-copy", { id: c.id }).then((ok) => { if (ok) setDone(c.id); })}><span className="sys-clip">{c.text}</span><small>{done === c.id ? "Copied" : "Copy"}</small></button></li>)}</ul>
       <div className="row-flex between"><button className="btn btn-ghost" onClick={() => void act("clip-history-set", { on: false })}>Turn off and forget</button></div>
+      {err && <Bad>{err}</Bad>}
     </div>
   );
 }
@@ -85,19 +86,19 @@ function TextResult({ text, name, src }: { text: string; name: string; src?: str
 const stem = (n: string) => n.replace(/\.[^.]+$/, "");
 const langName = (() => { let d: Intl.DisplayNames | undefined; return (c: string) => { try { d ??= new Intl.DisplayNames(undefined, { type: "language" }); return d.of(c) ?? c; } catch { return c; } }; })();
 function Translate({ files }: { files: FileInput[] }) {
-  const [src, setSrc] = useState<string | null>(null), [to, setTo] = useState(() => localStorage.getItem("gb:translate-to") ?? (typeof navigator !== "undefined" && !navigator.language.startsWith("en") ? navigator.language.split("-")[0]! : "es")), [out, setOut] = useState<{ text: string; from: string } | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const [src, setSrc] = useState<string | null>(null), [to, setTo] = useState(() => localStorage.getItem("gb:translate-to") ?? (typeof navigator !== "undefined" && !navigator.language.startsWith("en") ? navigator.language.split("-")[0]! : "es")), [out, setOut] = useState<{ text: string; from: string; to: string } | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const langs = useNative<string[]>("translate-languages");
   // The remembered or guessed language may not be one this Mac offers: fall back to one that is.
   useEffect(() => { const l = langs.data; if (l?.length && !l.includes(to)) setTo(l.find((x) => x.split("-")[0] === to) ?? l.find((x) => !x.startsWith("en")) ?? l[0]!); }, [langs.data, to]);
   useEffect(() => { void textOf(files).then(setSrc).catch((e) => setErr(errMsg(e))); }, [files]);
-  const go = async () => { setBusy(true); setErr(null); setOut(null); localStorage.setItem("gb:translate-to", to); try { setOut(await runNative("translate", { text: src, to })); } catch (e) { setErr(errMsg(e)); } setBusy(false); };
+  const go = async () => { setBusy(true); setErr(null); setOut(null); localStorage.setItem("gb:translate-to", to); try { setOut({ ...(await runNative<{ text: string; from: string }>("translate", { text: src, to })), to }); } catch (e) { setErr(errMsg(e)); } setBusy(false); };
   return (
     <div className="stack gap-4">
       {src && <p className="sys-quote">{src.slice(0, 280)}{src.length > 280 ? "…" : ""}</p>}
       <div className="row-flex gap-3 wrap"><label className="row-flex gap-2"><span className="label">Into</span><select className="select" value={to} onChange={(e) => setTo(e.target.value)}>{[...new Set([to, ...(langs.data ?? [])])].map((l) => <option key={l} value={l}>{langName(l)}</option>)}</select></label><button className="btn btn-primary" disabled={!src || busy} onClick={() => void go()}>{busy ? "Translating…" : "Translate"}</button></div>
       <p className="faint" style={{ fontSize: 13 }}>Translated by macOS on this Mac. A language you have not used before must be downloaded once in System Settings.</p>
       {(err || langs.err) && <Bad>{err ?? langs.err}</Bad>}
-      {out && <TextResult text={out.text} name={`${files[0] ? stem(files[0].name) : "Translation"}-${to}.txt`} src={files[0]?.path} />}
+      {out && <TextResult text={out.text} name={`${files[0] ? stem(files[0].name) : "Translation"}-${out.to}.txt`} src={files[0]?.path} />}
     </div>
   );
 }
@@ -142,13 +143,14 @@ function Ringtone({ files }: { files: FileInput[] }) {
 /* ---------- this computer ---------- */
 interface Entry { name: string; path: string; size: number; dir: boolean }
 function Storage() {
-  const [path, setPath] = useState<string | null>(null), s = useNative<{ path: string; parent: string | null; total: number; free: number; items: Entry[]; partial: boolean }>("mac-storage", { path }), d = s.data, top = d?.items[0]?.size ?? 1;
+  const [path, setPath] = useState<string | null>(null), s = useNative<{ path: string; parent: string | null; total: number; free: number; items: Entry[]; partial: boolean }>("mac-storage", { path }), d = s.data, top = d?.items[0]?.size ?? 1, [err, setErr] = useState<string | null>(null);
+  const open = (e: Entry) => { setErr(null); if (e.dir) setPath(e.path); else runNative("reveal", { path: e.path }).catch((x) => setErr(errMsg(x))); };
   return (
     <div className="stack gap-4">
       {d && <div className="stack gap-2"><div className="row-flex between"><span>{formatBytes(d.total - d.free)} used</span><span className="faint">{formatBytes(d.free)} free of {formatBytes(d.total)}</span></div><Bar v={(d.total - d.free) / d.total} /></div>}
       <div className="row-flex gap-2">{d?.parent && <button className="btn btn-secondary btn-sm" onClick={() => setPath(d.parent)}>Up</button>}<span className="mono sys-path">{d?.path ?? ""}</span></div>
-      {s.err && <Bad>{s.err}</Bad>}
-      {s.busy ? <Wait>Adding up sizes…</Wait> : <ul className="sys-list">{d?.items.map((e) => <li key={e.path}><button type="button" className="sys-row" onClick={() => (e.dir ? setPath(e.path) : void runNative("reveal", { path: e.path }))}><span className="stack gap-1 grow"><span>{e.name}{e.dir ? "/" : ""}</span><Bar v={e.size / top} /></span><small className="num">{formatBytes(e.size)}</small></button></li>)}</ul>}
+      {(err || s.err) && <Bad>{err ?? s.err}</Bad>}
+      {s.busy ? <Wait>Adding up sizes…</Wait> : <ul className="sys-list">{d?.items.map((e) => <li key={e.path}><button type="button" className="sys-row" onClick={() => open(e)}><span className="stack gap-1 grow"><span>{e.name}{e.dir ? "/" : ""}</span><Bar v={e.size / top} /></span><small className="num">{formatBytes(e.size)}</small></button></li>)}</ul>}
       {d?.partial && !s.busy && <p className="faint" style={{ fontSize: 13 }}>Some folders are private or very large, so their sizes may be low.</p>}
     </div>
   );
@@ -163,7 +165,7 @@ function Cleaner() {
     <div className="stack gap-4"><p className="muted" style={{ fontSize: 14 }}>Choose what to move to the Trash. Nothing is deleted for good until you empty it.</p>
       <ul className="sys-list">{s.data?.map((j) => <li key={j.id}><label className="sys-row"><input type="checkbox" checked={on.has(j.id)} disabled={!j.count} onChange={() => flip(j.id)} /><span className="stack grow"><span>{j.label}</span><small>{j.detail}</small></span><small className="num">{j.count ? formatBytes(j.size) : "Nothing"}</small></label></li>)}</ul>
       {(err || s.err) && <Bad>{err ?? s.err}</Bad>}{said && <p role="status">{said}</p>}
-      {on.size > 0 && <div className="row-flex gap-2" style={{ justifyContent: "flex-end" }}>{sure && <button className="btn btn-secondary" onClick={() => setSure(false)}>Cancel</button>}<button className="btn btn-primary" disabled={busy} onClick={() => (sure ? void go() : setSure(true))}>{busy ? "Moving…" : sure ? `Yes, move ${formatBytes(total)} to the Trash` : `Move ${formatBytes(total)} to the Trash`}</button></div>}
+      {on.size > 0 && <div className="row-flex gap-2" style={{ justifyContent: "flex-end" }}>{sure && <button className="btn btn-secondary" onClick={() => setSure(false)}>Cancel</button>}<button className="btn btn-primary" disabled={busy} onClick={(e) => { if (!sure) setSure(true); else if (e.detail < 2) void go(); /* a double click must not answer its own question */ }}>{busy ? "Moving…" : sure ? `Yes, move ${formatBytes(total)} to the Trash` : `Move ${formatBytes(total)} to the Trash`}</button></div>}
     </div>
   );
 }
@@ -209,23 +211,25 @@ function Battery() {
   return s.err ? <Bad>{s.err}</Bad> : s.data ? <Facts rows={s.data} /> : <Wait>Reading the battery…</Wait>;
 }
 function Wifi() {
-  const s = useNative<string[]>("mac-wifi"), [net, setNet] = useState<string | null>(null), [pw, setPw] = useState<string | null>(null), [qr, setQr] = useState<string | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false), [show, setShow] = useState(false);
+  const s = useNative<string[]>("mac-wifi"), [net, setNet] = useState<string | null>(null), [pw, setPw] = useState<string | null>(null), [qr, setQr] = useState<string | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false), [show, setShow] = useState(false), seq = useRef(0);
+  useEffect(() => () => { seq.current++; }, []);
   const pick = async (n: string) => {
+    const mine = ++seq.current;   // an answer for a network you have left must not show under another name
     setNet(n); setPw(null); setQr(null); setErr(null); setShow(false); setBusy(true);
     try {
-      const p = await runNative<string>("wifi-password", { name: n }); setPw(p);
+      const p = await runNative<string>("wifi-password", { name: n }); if (mine !== seq.current) return; setPw(p);
       const out = await runTool("wifi-qr-code", { text: n }, { password: p, security: p ? "WPA" : "nopass", hidden: false, ecl: "M", format: "svg", border: 2, size: 220, fg: "#000000", bg: "#ffffff" }).promise, f = out.files?.[0];
-      if (f) setQr(`data:image/svg+xml;utf8,${encodeURIComponent(new TextDecoder().decode(f.bytes))}`);
-    } catch (e) { setErr(errMsg(e)); }
-    setBusy(false);
+      if (f && mine === seq.current) setQr(`data:image/svg+xml;utf8,${encodeURIComponent(new TextDecoder().decode(f.bytes))}`);
+    } catch (e) { if (mine === seq.current) setErr(errMsg(e)); }
+    if (mine === seq.current) setBusy(false);
   };
   if (s.err) return <Bad>{s.err}</Bad>;
   if (!s.data) return <Wait>Reading your saved networks…</Wait>;
   if (net) return (
-    <div className="stack gap-4"><div className="row-flex between"><b style={{ fontWeight: 500 }}>{net}</b><button className="btn btn-ghost btn-sm" onClick={() => setNet(null)}>Other networks</button></div>
+    <div className="stack gap-4"><div className="row-flex between"><b style={{ fontWeight: 500 }}>{net}</b><button className="btn btn-ghost btn-sm" onClick={() => { seq.current++; setNet(null); }}>Other networks</button></div>
       {busy && !pw && <Wait>Your computer may ask you to allow this.</Wait>}{err && <Bad>{err}</Bad>}
       {qr && /* eslint-disable-next-line @next/next/no-img-element */ <img src={qr} alt={`QR code that joins ${net}`} width={220} height={220} className="sys-qr" />}
-      {pw !== null && <div className="row-flex gap-2 wrap"><span className="mono">{pw ? (show ? pw : "••••••••••") : "No password"}</span>{pw && <><button className="btn btn-secondary btn-sm" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button><button className="btn btn-secondary btn-sm" onClick={() => void platform.copyText(pw)}>Copy</button></>}</div>}
+      {pw !== null && <div className="row-flex gap-2 wrap"><span className="mono">{pw ? (show ? pw : "••••••••••") : "No password"}</span>{pw && <><button className="btn btn-secondary btn-sm" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button><button className="btn btn-secondary btn-sm" onClick={() => void platform.copyText(pw).catch((e) => setErr(errMsg(e)))}>Copy</button></>}</div>}
       {qr && <p className="faint" style={{ fontSize: 13 }}>Point a phone’s camera at the code to join. Made on this computer.</p>}</div>
   );
   return <div className="stack gap-3"><p className="muted" style={{ fontSize: 14 }}>Pick a network to see its password and a code that joins it.</p><ul className="sys-list">{s.data.map((n) => <li key={n}><button type="button" className="sys-row" onClick={() => void pick(n)}><span>{n}</span></button></li>)}</ul></div>;
