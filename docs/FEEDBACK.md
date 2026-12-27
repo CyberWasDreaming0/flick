@@ -20,3 +20,5 @@ The website form always posts to the site it is on, so it uses your webhook. The
 ## UNVERIFIED
 - Delivery from the live site (a test message sent through the function from a Mac on 2026-12-27 arrived, with its picture and the tag), and that Vercel serves the function next to the static export.
 - The desktop app: its network rule (`connect-src` in `tauri.conf.json`) changed, so it needs a new release, after the website is deployed.
+
+`apps/web/api/package.json` marks the function as an ES module. Without it Vercel builds the function, but it crashes when it starts.
