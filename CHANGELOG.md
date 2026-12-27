@@ -13,6 +13,9 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+### 0.2.2
+The background remover, the feedback form and the audit fixes below.
+
 ### Background Remover
 - Much better cut-outs with a new model (BiRefNet), and three modes: **Auto** picks for your computer, **Lite** is a 94 MB download, **Full** is 451 MB and keeps the most detail. The model is downloaded once from Hugging Face; pictures stay on your device.
 - Uses the graphics card in Chrome, Edge and similar browsers. If a model cannot be downloaded or started, the next smaller one takes over.
