@@ -34,10 +34,10 @@ test("home search opens a tool and the JSON formatter works live", async ({ page
   await page.getByLabel("Search tools").last().fill("json");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/tools\/json-formatter\//);
-  await page.getByLabel("Input text").fill('{"b":1,"a":[1,2]}');
-  await expect(page.locator(".result pre")).toContainText('"a": [');
-  await page.getByLabel("Input text").fill("{oops");
-  await expect(page.locator(".notice.err")).toContainText("That is not valid JSON");
+  await page.getByLabel("Paste your JSON").fill('{"b":1,"a":[1,2]}');
+  await expect(page.getByLabel("Result text")).toContainText('"a": [');
+  await page.getByLabel("Paste your JSON").fill("{oops");
+  await expect(page.locator(".tk-error")).toContainText("That is not valid JSON");
 });
 
 test("⌘K palette finds and opens a tool by keyboard", async ({ page }) => {
@@ -215,13 +215,14 @@ test("image resizer really resizes in a worker and offers a download", async ({ 
 test("image compressor shrinks a noisy PNG to WebP/JPEG and reports savings", async ({ page }) => {
   await page.goto("/tools/image-compressor/");
   await fileInput(page).setInputFiles({ name: "big.png", mimeType: "image/png", buffer: await png(page, 1200, 900) });
-  await page.getByLabel("Output format").selectOption("image/jpeg");
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".result")).toContainText("saved:");
-  await expect(page.locator(".result")).toContainText("big-compressed.jpg");
-  await page.getByLabel("Output format").selectOption("auto");   // Chromium can write WebP, so auto picks it
-  await page.getByRole("button", { name: /Run/ }).click();
-  await expect(page.locator(".result")).toContainText("big-compressed.webp");
+  const result = page.getByRole("region", { name: "Result" }), saved = async () => (await Promise.all([page.waitForEvent("download"), result.getByRole("button", { name: "Download" }).click()]))[0].suggestedFilename();
+  await page.locator("summary", { hasText: "More settings" }).click();
+  await page.getByLabel("Save as").selectOption("image/jpeg");
+  await page.getByRole("button", { name: "Compress images" }).click();
+  await expect(result).toContainText(/smaller|bigger|small as/);
+  expect(await saved()).toBe("big-compressed.jpg");
+  await page.getByLabel("Save as").selectOption("auto");   // Chromium can write WebP, so auto picks it. A slow run asks for a press, a quick one updates by itself.
+  await expect(async () => { const again = page.getByRole("button", { name: "Update the result" }); if (await again.count()) await again.click({ timeout: 500 }); await expect(result.getByRole("button", { name: "Download" })).toBeEnabled({ timeout: 2000 }); expect(await saved()).toBe("big-compressed.webp"); await expect(result).toContainText(/\d+% smaller/); }).toPass({ timeout: 20_000 });
 });
 
 test("image palette extractor lists real colours", async ({ page }) => {
@@ -234,9 +235,9 @@ test("image palette extractor lists real colours", async ({ page }) => {
 test("PDF merge combines files and the result is a valid 5-page PDF", async ({ page }) => {
   await page.goto("/tools/pdf-merge/");
   await fileInput(page).setInputFiles([{ name: "a.pdf", mimeType: "application/pdf", buffer: await pdf(2) }, { name: "b.pdf", mimeType: "application/pdf", buffer: await pdf(3) }]);
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".result")).toContainText("pages: 5");
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).click()]);
+  await page.getByRole("button", { name: "Merge PDFs" }).click();
+  await expect(page.getByRole("region", { name: "Result" })).toContainText("5 pages");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download", exact: true }).click()]);
   const path = await dl.path();
   const d = await PDFDocument.load(await (await import("node:fs/promises")).readFile(path!));
   expect(d.getPageCount()).toBe(5);
@@ -245,8 +246,9 @@ test("PDF merge combines files and the result is a valid 5-page PDF", async ({ p
 test("a broken PDF produces a plain-language error and the app keeps working", async ({ page }) => {
   await page.goto("/tools/pdf-merge/");
   await fileInput(page).setInputFiles([{ name: "a.pdf", mimeType: "application/pdf", buffer: await pdf(1) }, { name: "bad.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a pdf") }]);
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".notice.err")).toContainText("bad.pdf could not be read");
+  await page.getByRole("button", { name: "Merge PDFs" }).click();
+  await expect(page.locator(".tk-error")).toContainText("bad.pdf could not be read");
+  await expect(page.getByRole("region", { name: "Your files" }).getByRole("listitem")).toHaveCount(2);   // nothing is lost
   await page.getByRole("button", { name: "Remove bad.pdf" }).click();
   await expect(page.getByText("bad.pdf")).toHaveCount(0);
 });

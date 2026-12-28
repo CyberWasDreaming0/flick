@@ -59,15 +59,21 @@ const isJpeg = (b: Uint8Array) => head(b, 3) === "ffd8ff", isPng = (b: Uint8Arra
 const dims = (page: Page, b: Uint8Array, type: string) => page.evaluate(async ([arr, type]) => { const bmp = await createImageBitmap(new Blob([new Uint8Array(arr as number[])], { type: type as string })); return [bmp.width, bmp.height]; }, [[...b], type] as const);
 const jpg = (name = "photo.jpg") => ({ name, type: "image/jpeg", buffer: photo });
 
+/** Tools with the new page: named fields and buttons, one Download. */
+async function compress(page: Page, quality: number, maxWidth?: number) {
+  await page.goto("/tools/image-compressor/"); await add(page, [jpg()]); await page.getByLabel("Quality", { exact: true }).fill(String(quality));
+  if (maxWidth) { await page.locator("summary", { hasText: "More settings" }).click(); await page.getByLabel("Shrink pictures wider than").fill(String(maxWidth)); }
+  await page.getByRole("button", { name: "Compress images" }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Download", exact: true }).click({ timeout: 60_000 })]);
+  return new Uint8Array(readFileSync((await dl.path())!));
+}
 test("Image Compressor makes a big photo much smaller and keeps it a picture", async ({ page }) => {
-  await run(page, "image-compressor", [jpg()], { quality: 60 });
-  const [f] = await save(page);
-  expect(isJpeg(f!.bytes)).toBe(true); expect(f!.bytes.length).toBeLessThan(photo.length * 0.8);
-  expect(await dims(page, f!.bytes, "image/jpeg")).toEqual([4000, 3000]);
+  const f = await compress(page, 60);
+  expect(isJpeg(f)).toBe(true); expect(f.length).toBeLessThan(photo.length * 0.8);
+  expect(await dims(page, f, "image/jpeg")).toEqual([4000, 3000]);
 });
 test("Image Compressor can also shrink the dimensions", async ({ page }) => {
-  await run(page, "image-compressor", [jpg()], { quality: 70, maxWidth: 1600 });
-  const [f] = await save(page); expect(await dims(page, f!.bytes, "image/jpeg")).toEqual([1600, 1200]);
+  const f = await compress(page, 70, 1600); expect(await dims(page, f, "image/jpeg")).toEqual([1600, 1200]);
 });
 test("Image Resizer sets the width and keeps the proportions", async ({ page }) => {
   await run(page, "image-resizer", [jpg()], { width: 1000 });

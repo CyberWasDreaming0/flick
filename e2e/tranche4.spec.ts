@@ -34,10 +34,13 @@ test("Rent Receipt refuses a bad PAN in plain words", async ({ page }) => {
 });
 test("POS Bill makes an 80 mm page with CGST and SGST", async ({ page }) => {
   await page.goto("/tools/pos-bill-generator/");
-  await page.locator("summary", { hasText: /More options/ }).click(); await fill(page, /UPI ID/, "cafe@upi");
-  await run(page);
-  await expect(page.getByText(/3 items, total ₹311\.00/)).toBeVisible();
-  const f = await save(page), pg = (await PDFDocument.load(f.bytes)).getPage(0);
+  await expect(page.getByText("This is a sample")).toBeVisible(); await expect(page.getByRole("button", { name: "Download bill" })).toBeDisabled();
+  await page.getByRole("button", { name: "Fill the form with this sample" }).click();
+  await page.locator("summary", { hasText: "UPI payment" }).click(); await fill(page, /UPI ID/, "cafe@upi");
+  await expect(page.getByText("Total ₹311.00")).toBeVisible(); await expect(page.getByText(/^3 items/)).toBeVisible();
+  await page.waitForTimeout(1500);   // the preview redraws itself a moment after the last key
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download bill" }).click()]);
+  const f = { bytes: new Uint8Array(readFileSync((await dl.path())!)) }, pg = (await PDFDocument.load(f.bytes)).getPage(0);
   expect(Math.round(pg.getWidth())).toBe(227); expect(pg.getHeight()).toBeGreaterThan(400);
 });
 test("Salary Slip shows net pay in words and refuses deductions above earnings", async ({ page }) => {
