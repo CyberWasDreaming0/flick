@@ -142,3 +142,5 @@ html .app-ui .doc-sec > summary, html .doc-sec > summary, html .doc-review summa
 .move-found span { font-size: var(--t-xs); opacity: .65; }
 .move-found p { font-size: var(--t-sm); padding: 4px 12px; margin: 0; }
 .move-remove { width: 26px; height: 26px; }
+.doc-sec-body, .doc-card { grid-template-columns: minmax(0, 1fr); } .doc-card-bar { min-width: 0; } .doc-card-bar b { min-width: 0; }
+@media (max-width: 480px) { .doc-grid { grid-template-columns: minmax(0, 1fr); } .doc-card-bar { flex-wrap: wrap; } }

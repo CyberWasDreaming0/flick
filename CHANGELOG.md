@@ -35,6 +35,7 @@
 - Compare tools accept two files, or a second file after the first.
 - Merge PDF, Resume and Invoice scrolled sideways on phones. Previews of short PDFs said "Preview unavailable".
 - Notes that tools gave along with a picture or key were not shown: skipped files, "may look soft", the public half of an SSH key.
+- JSON to Go, Python, Swift, Kotlin and XML name the line and the mistake when the JSON is broken.
 - JSON errors say "There is an extra comma here" where that is the mistake. Two video errors told people to press a Run button.
 
 ### 0.2.2

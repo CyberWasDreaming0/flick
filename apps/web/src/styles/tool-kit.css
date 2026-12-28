@@ -230,3 +230,4 @@ img.tk-peek { background: repeating-conic-gradient(color-mix(in srgb, var(--ink)
 .tk-check[data-wide="true"] .tk-give .textarea:not(.tk-line) { height: auto; min-height: 180px; max-height: max(320px, 56vh); field-sizing: content; }
 .tk-slow { position: fixed; z-index: 30; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow-pop, 0 8px 28px rgb(0 0 0 / 0.16)); font-size: var(--t-sm); white-space: nowrap; }
 @media (max-width: 720px) { .tk-slow { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.tk-text .tk-field:has(> textarea, > div > textarea) { display: grid; flex: 1 1 100%; gap: 8px; } .tk-text .tk-field:not(:has(textarea)) .tk-help { min-width: 18ch; }

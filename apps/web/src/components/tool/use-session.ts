@@ -55,7 +55,7 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
       setOut(res); setRanWith({ text: t, files: f, opts: o, only, ms: performance.now() - began, sample: isSample }); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT));
     } catch (e) {
       if (mine !== seq.current) return; setRunning(false); if (isCancel(e)) return;
-      setErr({ message: (e as Error).message, known: (e as Error).name === "ToolError" }); setOut(null);
+      setErr({ message: brief((e as Error).message), known: (e as Error).name === "ToolError" }); setOut(null);
     }
   }, [tool, inputOf, cleaned]);
 
@@ -67,7 +67,7 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
   useEffect(() => {
     if (!auto) return;
     if (!canRun) { if (live && ui.layout !== "document") reset(); return; }
-    if (sample ? !!out && !touched : fresh) return;
+    if (sample ? !!out && !touched : fresh && !!out) return;   // back to an earlier input after an error: the result was cleared, so work it out again
     const h = setTimeout(() => void execute(sample ? (tool.example?.text ?? text) : text, files, sample ? { ...opts, ...shown } : opts, sample, eachOne ? at : null), !out && !text ? 0 : ui.layout === "document" ? DRAW_MS : live ? LIVE_MS : 300);
     return () => clearTimeout(h);
     // `out` and `fresh` follow from the values below; listing them would start the same run twice.
@@ -150,6 +150,9 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
   return { tool, ui, cur: at, setCur, eachOne, runAll, text, setText, files, addFiles, removeFile, moveFile, opts, setOpt, out, err, note, setNote, running, prog, progMsg, stale, behind, sample, sampleShown: !!ranWith?.sample, missing, touched, min, max, takesText, takesFiles, live, canRun, go, reroll, cancel: () => run.current?.cancel(), again, tryExample, pageOver };
 }
 export type Session = ReturnType<typeof useToolSession>;
+
+/** Tools quote what they could not read. A whole page of it helps nobody. */
+const brief = (m: string) => m.replace(/(["“])([^"“”]{80,})(["”])/g, (_, a: string, x: string, b: string) => `${a}${x.slice(0, 60).trimEnd()}…${b}`);
 
 const NAMES: Record<string, string> = { "image/jpeg": "JPG", "image/svg+xml": "SVG", "image/x-icon": "ICO", "application/pdf": "PDF", "application/json": "JSON", "text/csv": "CSV", "application/zip": "ZIP" };
 const OFFICE: [string, string][] = [["wordprocessing", "DOCX"], ["presentation", "PPTX"], ["spreadsheetml", "XLSX"], ["ms-excel", "XLS"], ["msword", "DOC"], ["ms-powerpoint", "PPT"], ["octet-stream", ""]];

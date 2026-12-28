@@ -152,10 +152,11 @@ function parseCsv(t: string, max = 12) {
 export function CsvTable({ text }: { text: string }) {
   const rows = useMemo(() => parseCsv(text), [text]);
   if (!rows.length) return null;
-  const [head, ...body] = rows;
+  // A look, not the file: a row can hold thousands of cells, and drawing them all freezes the page.
+  const [all, ...body] = rows, head = all!.slice(0, 40).map((h) => h.slice(0, 200)), more = all!.length - head.length;
   return (
     <div className="pv-table" tabIndex={0} role="region" aria-label="Table preview">
-      <table><thead><tr>{head!.map((h, i) => <th key={i}>{h}</th>)}</tr></thead><tbody>{body.slice(0, 11).map((r, i) => <tr key={i}>{head!.map((_, j) => <td key={j}>{r[j] ?? ""}</td>)}</tr>)}</tbody></table>
+      <table><thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}{more > 0 && <th>and {more.toLocaleString("en-US")} more columns</th>}</tr></thead><tbody>{body.slice(0, 11).map((r, i) => <tr key={i}>{head.map((_, j) => <td key={j}>{(r[j] ?? "").slice(0, 200)}</td>)}</tr>)}</tbody></table>
     </div>
   );
 }

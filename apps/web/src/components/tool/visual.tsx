@@ -20,9 +20,16 @@ export function Peek({ file, onSize, onPlayer }: { file: PFile; onSize?: (s: Siz
   if (/\.zip$/i.test(file.name)) return <InZip file={file} />;
   if (kind !== "image" && kind !== "audio" && kind !== "video") return <div className="tk-badge"><Thumb file={file} size={72} /><span>{file.name}</span></div>;
   if (!url) return <span className="skeleton tk-peek" />;
-  if (kind === "image") return <img className="tk-peek" src={url} alt={file.name} draggable={false} onLoad={(e) => onSize?.({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />;
+  if (kind === "image") return <Seen key={url} file={file} url={url} onSize={onSize} />;
   return kind === "video" ? <video className="tk-peek" src={url} controls playsInline aria-label={file.name} onLoadedMetadata={(e) => { onSize?.({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight }); onPlayer?.(e.currentTarget); }} />
     : <audio src={url} controls aria-label={file.name} onLoadedMetadata={(e) => onPlayer?.(e.currentTarget)} />;
+}
+
+/** A picture, or a plain sentence when the browser cannot open it. */
+function Seen({ file, url, onSize }: { file: PFile; url: string; onSize?: (s: Size | null) => void }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return <div className="tk-badge" role="status"><PixelIcon name="alert" size={32} /><span>{file.name} can’t be shown. It may be damaged, or not really a picture.</span></div>;
+  return <img className="tk-peek" src={url} alt={file.name} draggable={false} onError={() => setBad(true)} onLoad={(e) => onSize?.({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />;
 }
 
 /** A ZIP of pictures, shown as its pictures. */

@@ -1,4 +1,5 @@
 // Pure logic for tranche 1: subtitles, JSON-to-code, site files, privacy scan. No DOM, no network.
+import { parseJson } from "./data-lib";
 import { checkGstin, checkPan, luhnValid } from "./longtail-math";
 import { verhoeffValid } from "./daily-math";
 
@@ -132,8 +133,7 @@ function typeStr(t: T, lang: Lang, nm: Map<object, string>): string {
 }
 
 export function generateCode(json: string, lang: Lang, opt: GenOptions): string {
-  let v: unknown;
-  try { v = JSON.parse(json); } catch (e) { throw new Error(`That is not valid JSON: ${(e as Error).message}`); }
+  const v = parseJson(json);
   let root = inferType(v);
   if (root.k === "arr" && root.of.k !== "obj") throw new Error("The top level is a list of plain values. Wrap it in an object, or give a list of objects.");
   if (root.k !== "obj" && root.k !== "arr") throw new Error("The top level must be an object or a list of objects.");

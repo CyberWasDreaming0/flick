@@ -87,3 +87,16 @@ test("settings: wheel moves reorder by drag and drop, and the look controls chan
   await page.getByRole("group", { name: "Tone" }).getByRole("button", { name: "Light" }).click();
   await expect(page.locator(".wheel-stage .wheel")).toHaveAttribute("data-tone", "light");
 });
+
+test("an error is short, and goes away when the box is emptied", async ({ page }) => {
+  await page.goto("/tools/http-status-codes/"); await page.waitForSelector("html[data-ready]", { state: "attached" });
+  const box = page.locator("#tk-in"); await box.fill("nothing like this ".repeat(40));
+  const error = page.locator(".tk-error"); await expect(error).toContainText("No status code matches"); expect((await error.innerText()).length).toBeLessThan(400);
+  await box.fill(""); await expect(error).toHaveCount(0); await expect(page.locator(".tk-entries")).toContainText("404");
+});
+
+test("a picture that is not one is explained", async ({ page }) => {
+  await page.goto("/tools/add-caption-to-image/"); await page.waitForSelector("html[data-ready]", { state: "attached" });
+  await page.locator('.tk input[type="file"]').last().setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("no picture") });
+  await expect(page.locator(".tk")).toContainText("broken.png can’t be shown");
+});
