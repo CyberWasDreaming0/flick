@@ -49,6 +49,8 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
   }, [tool, takesText, takesFiles]);
 
   const fresh = !!ranWith && ranWith.opts === opts && ranWith.files === files && (!takesText || ranWith.text === text);
+  /** Live tools: something changed and the new result is not here yet, so the one on screen must not be copied. */
+  const behind = live && !!out && !fresh && !ranWith?.sample;
   const stale = !!out && !running && !fresh && !live;
   const auto = live || (!!ranWith && ranWith.ms < QUICK_MS && (!!out || !!err));
   useEffect(() => {
@@ -117,7 +119,7 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("dragenter", enter); window.removeEventListener("dragleave", leave); window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); window.removeEventListener("paste", paste); };
   }, [takesFiles, takesText]);
 
-  return { tool, ui, text, setText, files, addFiles, removeFile, moveFile, opts, setOpt, out, err, note, setNote, running, prog, progMsg, stale, sample, sampleShown: !!ranWith?.sample, missing, touched, min, max, takesText, takesFiles, live, canRun, go, cancel: () => run.current?.cancel(), again, tryExample, pageOver };
+  return { tool, ui, text, setText, files, addFiles, removeFile, moveFile, opts, setOpt, out, err, note, setNote, running, prog, progMsg, stale, behind, sample, sampleShown: !!ranWith?.sample, missing, touched, min, max, takesText, takesFiles, live, canRun, go, cancel: () => run.current?.cancel(), again, tryExample, pageOver };
 }
 export type Session = ReturnType<typeof useToolSession>;
 

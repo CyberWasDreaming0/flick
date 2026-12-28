@@ -35,6 +35,8 @@ export function NextSteps({ s }: { s: Session }) {
 /** Says what went wrong, keeps everything the person entered, and offers to pass it on. */
 export function ErrorNote({ s }: { s: Session }) {
   if (!s.err) return null; const e = s.err;
+  // A message that points at a spot (a line, then a ^ below it) only lines up in a fixed-width font.
+  const at = /^\s*\^\s*$/m.test(e.message) ? e.message.indexOf("\n") : -1;
   const tell = () => openFeedback({ tool: s.tool.name, error: scrubError(e.message, [s.text, ...s.tool.options.filter((f) => f.kind === "text" || f.kind === "textarea").map((f) => String(s.opts[f.key] ?? ""))], s.files.map((f) => f.name)) });
-  return <div className="tk-error" role="alert"><PixelIcon name="alert" size={20} /><div><strong>{e.known ? "That didn’t work" : "Something broke on our side"}</strong><p>{e.message}</p><p className="tk-note">{e.known ? "Nothing you entered was lost. Change it and try again." : "Nothing you entered was lost, and nothing left your device."}</p><button type="button" className="btn btn-secondary btn-sm" onClick={tell}>Tell us what happened</button></div></div>;
+  return <div className="tk-error" role="alert"><PixelIcon name="alert" size={20} /><div><strong>{e.known ? "That didn’t work" : "Something broke on our side"}</strong>{at < 0 ? <p>{e.message}</p> : <><p>{e.message.slice(0, at)}</p><pre className="tk-where">{e.message.slice(at + 1)}</pre></>}<p className="tk-note">{e.known ? "Nothing you entered was lost. Change it and try again." : "Nothing you entered was lost, and nothing left your device."}</p><button type="button" className="btn btn-secondary btn-sm" onClick={tell}>Tell us what happened</button></div></div>;
 }

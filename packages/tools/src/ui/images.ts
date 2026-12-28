@@ -8,7 +8,7 @@ export const imagesUi: UiFile = {
     next: ["image-resizer", "image-converter", "remove-image-metadata"],
     fields: {
       quality: { label: "Quality", control: "slider", slider: { min: 10, max: 100, step: 1, ends: ["Smaller file", "Better picture"] }, help: "75 looks the same to most people." },
-      format: { label: "Save as", more: true, choices: { keep: "Same type as the original", auto: "WebP, usually the smallest", "image/jpeg": "JPG", "image/webp": "WebP", "image/png": "PNG with fewer colours" } },
+      format: { label: "Save as", more: true, choices: { keep: "Same type as the original", auto: "Pick for me: WebP where possible", "image/jpeg": "JPG", "image/webp": "WebP", "image/png": "PNG with fewer colours" } },
       maxWidth: { label: "Shrink pictures wider than", more: true, unit: "px", blank: 0, placeholder: "Keep the size", help: "Leave empty to keep the size. 1920 fills most screens." },
     },
   },

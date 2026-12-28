@@ -82,7 +82,7 @@ export function BgEditor({ heading }: { heading?: string; blurb?: string }) {
           const { alpha, used } = await cutOut(h.src, h.w, h.h, modeRef.current, (l) => { setDl(l); patch(id, { state: l ? "loading" : "running" }); });
           if (!heavy.current.has(id)) continue;
           h.raw = alpha; h.paint ??= new PaintLayer(h.w, h.h); rebuildRef.current(h);   // brush strokes survive a change of mode
-          patch(id, { state: "done", used }); if (used.model.id === "compact" && modeRef.current !== "small" && !fellBack.current && !(await readDevice()).phone) { fellBack.current = true; toast("The better model could not be used, so a small one did this. Pick a mode to try again."); }
+          patch(id, { state: "done", used }); if (used.model.id === "compact" && modeRef.current !== "small" && !fellBack.current && !(await readDevice()).phone) { fellBack.current = true; toast("The better version could not be downloaded, so a smaller one did this. To try again, open More settings and choose a Quality."); }
         } catch (e) {
           setDl(null); if ((e as Error).message === CANCELLED) { if (queue.current.includes(id)) continue; }
           patch(id, h.raw ? { state: "done" } : { state: "error", error: friendly(e) }); if (h.raw) toast(friendly(e));
@@ -247,7 +247,7 @@ export function BgEditor({ heading }: { heading?: string; blurb?: string }) {
             <button className="btn btn-secondary bgr-fix" disabled={!ready} onClick={() => { setTool("erase"); setCompare(false); }}><PixelIcon name="pencil" size={18} /><span>Fix the edges<small>Something missing or left over?</small></span></button>
             <details className="tk-more bgr-more"><summary><PixelIcon name="chevron" size={16} /><span>More settings<small>File type, size, edges, quality</small></span></summary>
               <Section title="File">
-                <label className="ocr-field"><span>Type</span><select className="select" value={fmt} onChange={(e) => setFmt(e.target.value as Fmt)}><option value="png">PNG, can be see-through</option><option value="webp">WebP, smaller</option><option value="jpeg">JPG, white background</option></select></label>
+                <label className="ocr-field"><span>Type</span><select className="select" value={fmt} onChange={(e) => setFmt(e.target.value as Fmt)}><option value="png">PNG, see-through</option><option value="webp">WebP, smaller</option><option value="jpeg">JPG, filled in</option></select></label>
                 {fmt !== "png" && <Range label="Picture quality" value={quality} min={40} max={100} step={1} onChange={setQuality} suffix="%" />}
                 <label className="ocr-field"><span>Size</span><select className="select" value={maxSide} onChange={(e) => setMaxSide(+e.target.value)}><option value={0}>Same as the photo</option><option value={4096}>Up to 4096 px</option><option value={2048}>Up to 2048 px</option><option value={1024}>Up to 1024 px</option><option value={512}>Up to 512 px</option></select></label>
                 <label className="checkrow"><input type="checkbox" checked={crop} onChange={(e) => setCrop(e.target.checked)} />Trim empty space around it</label>

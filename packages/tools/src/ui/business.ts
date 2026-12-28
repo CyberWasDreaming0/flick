@@ -4,7 +4,7 @@ export const businessUi: UiFile = {
   "pos-bill-generator": {
     layout: "document", action: "Download bill", working: "Drawing the bill", live: true,
     empty: "A bill sized for 80 mm roll paper, as a PDF.",
-    groups: [{ name: "Items", open: true }, { name: "Your shop", open: true }, { name: "Tax and discount" }, { name: "Bill details" }, { name: "UPI payment and footer" }],
+    groups: [{ name: "Items", open: true }, { name: "Your shop", open: true }, { name: "Tax and discount" }, { name: "Bill details" }, { name: "UPI QR code and footer" }],
     start: { items: "", shop: "", address: "", billNo: "1", taxMode: "none", footer: "Thank you. Visit again!" },
     next: ["receipt-generator", "invoice-generator"],
     fields: {
@@ -24,8 +24,8 @@ export const businessUi: UiFile = {
       date: { label: "Date", group: "Bill details", control: "date", help: "Leave empty for today." },
       time: { label: "Time", group: "Bill details", control: "time" },
       customer: { label: "Customer name", group: "Bill details", placeholder: "Asha Verma" },
-      upi: { label: "Your UPI ID", group: "UPI payment and footer", placeholder: "shop@upi", showIf: { key: "currency", is: ["INR"] }, help: "Adds a QR code the customer can scan to pay." },
-      footer: { label: "Message at the bottom", group: "UPI payment and footer" },
+      upi: { label: "Your UPI ID", group: "UPI QR code and footer", placeholder: "shop@upi", showIf: { key: "currency", is: ["INR"] }, help: "Adds a QR code the customer can scan to pay." },
+      footer: { label: "Message at the bottom", group: "UPI QR code and footer" },
     },
   },
 };

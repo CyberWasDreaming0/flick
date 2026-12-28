@@ -52,7 +52,7 @@
 .tk-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--r-4); background: var(--control); justify-self: start; max-width: 100%; }
 .tk-seg button { flex: 1 1 auto; min-height: 36px; padding: 0 16px; border-radius: var(--r-3); font-size: var(--t-sm); color: var(--ink-2); white-space: nowrap; transition: background var(--d-fast) var(--e-out), color var(--d-fast) var(--e-out); }
 .tk-seg button[aria-checked="true"] { background: var(--ink); color: var(--on-ink); font-weight: 500; }
-.tk-chips { display: flex; flex-wrap: wrap; gap: 8px; } .tk-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); background: var(--control); color: var(--ink-2); font: 400 16px/1 var(--font-mono); } .tk-chips button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.tk-chips { display: flex; flex-wrap: wrap; gap: 8px; } .tk-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); background: var(--control); color: var(--ink-2); font-size: 15px; } .tk-chips button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
 .tk-num { position: relative; display: flex; align-items: center; border-radius: var(--r-3); background: var(--control); min-width: 0; } .tk-num .input { flex: 1; min-width: 0; background: transparent; } .tk-num:focus-within { box-shadow: 0 0 0 2px var(--app), 0 0 0 4px var(--focus); } .tk-num .input:focus-visible { box-shadow: none; }
 .tk-num > i { padding: 0 14px 0 4px; font-style: normal; font-size: var(--t-sm); color: var(--ink-3); pointer-events: none; } .tk-num > button { width: 44px; height: 44px; font-size: 20px; border-radius: var(--r-3); flex: none; } .tk-num > button:disabled { opacity: 0.35; } .tk-num[data-control="stepper"] { max-width: 180px; } .tk-num[data-control="stepper"] .input { text-align: center; padding: 0; }
 .tk-unit { height: 44px; border: 0; background: transparent; padding: 0 10px; font-size: 16px; color: var(--ink); border-left: 1px solid var(--edge); border-radius: 0 var(--r-3) var(--r-3) 0; }
@@ -108,7 +108,7 @@
 .tk-after { display: grid; gap: 28px; padding-top: 24px; border-top: 1px solid var(--edge); } .tk-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 36px; color: var(--ink-2); font-size: var(--t-sm); }
 .tk-next { display: grid; gap: 12px; } .tk-next > div { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); } .tk-next a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-4); min-width: 0; } .tk-next a:hover { background: var(--tint); } .tk-next b { display: block; font-weight: 500; } .tk-next small { display: block; color: var(--ink-3); font-size: var(--t-sm); line-height: 1.4; }
 
-@media (pointer: coarse) { .tk .btn, .tk .btn-sm, .tk-seg button, .tk-unit { min-height: 44px; } .tk .icon-btn { width: 44px; height: 44px; } .tk .icon-btn::after { display: none; } }
+@media (pointer: coarse) { .tk-head nav a, .tk .dropzone p button, .tk-more summary, .app-ui .toolbar .search-field, .top-feedback { min-height: 44px; } .tk-range { height: 44px; } .tk .btn, .tk .btn-sm, .tk-seg button, .tk-unit { min-height: 44px; } .tk .icon-btn { width: 44px; height: 44px; } .tk .icon-btn::after { display: none; } }
 @media (max-width: 1099px) { .app-ui .page.tk { padding: 24px 28px 96px; } }
 @media (max-width: 720px) {
   .app-ui .page.tk { padding: 12px 16px 96px; gap: 20px; } .app-ui .tk .page-title { font-size: 27px; } .tk-head { gap: 4px; } .tk-head-row { gap: 8px; } .tk-head-row p { font-size: 15px; } .tk-head-act .btn-ghost { display: none; }
@@ -127,3 +127,17 @@
 .app-ui .tk-list .pv-thumb img { object-fit: cover; object-position: top; background: #fff; }
 @media (max-width: 720px) { .tk-text .tk-fields { display: grid; gap: 16px; } .tk-text .tk-field:not(.tk-switch) { display: grid; gap: 8px; } .tk-text .tk-switch { justify-content: space-between; } }
 @media (max-width: 860px) { .app-ui .toolbar .kbd { display: none; } .app-ui .toolbar .search-field { width: auto; min-width: 0; } }
+
+/* A live result that is about to be replaced: dimmed, but only if it takes long enough to notice. */
+.tk [data-busy] > * { transition: opacity 120ms; } .tk [data-busy="true"] > * { opacity: .55; transition-delay: 120ms; }
+.tk-where { margin: 0; max-width: 100%; overflow-x: auto; padding: 8px 10px; border-radius: var(--r-3); background: var(--card); font: 400 14px/1.5 var(--font-mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.tk .textarea, .tk-out { font-variant-ligatures: none; }
+.tk-num .input:focus, .tk-num .input:focus-visible { box-shadow: none; outline: none; }
+.tk-paper { min-height: 220px; }
+.tk .select { background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; }
+@media (max-width: 899px) { .tk-pane:first-child .textarea { height: 170px; min-height: 140px; } }
+/* The text under a tool starts where the tool does. */
+.app-ui .page.tk ~ .seo-block, .app-ui :has(> .page.tk) ~ .seo-block { max-width: 1240px; padding-inline: 48px; }
+@media (max-width: 1099px) { .app-ui .page.tk ~ .seo-block, .app-ui :has(> .page.tk) ~ .seo-block { padding-inline: 28px; } }
+@media (max-width: 720px) { .app-ui .page.tk ~ .seo-block, .app-ui :has(> .page.tk) ~ .seo-block { padding-inline: 16px; } }
+.tk-list li img, .tk-files li img { box-shadow: 0 0 0 1px var(--edge); }

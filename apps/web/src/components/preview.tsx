@@ -173,7 +173,7 @@ export function Swatches({ colors }: { colors: string[] }) {
 export function PdfPages({ file, pages = 4 }: { file: PFile; pages?: number }) {
   const { urls, busy, error } = usePdfPages(file, pages, 0.5);
   return (
-    <div className="pv-pages">
+    <div className="pv-pages" tabIndex={0} role="group" aria-label={`Pages of ${file.name}`}>
       {busy && Array.from({ length: 2 }, (_, i) => <span key={i} className="skeleton pv-page" />)}
       {urls.map((u, i) => <img key={u} className="pv-page" src={u} alt={`${file.name}, page ${i + 1}`} style={{ animationDelay: `${i * 60}ms` }} />)}
       {error && <span className="faint">Preview unavailable for this PDF.</span>}

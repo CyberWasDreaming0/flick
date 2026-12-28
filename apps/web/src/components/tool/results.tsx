@@ -10,10 +10,10 @@ import { formatBytes } from "@/lib/format";
 import type { Session } from "./use-session";
 
 /** Copies and says so in the button itself. */
-export function CopyButton({ text, label = "Copy", main, small, name }: { text: string; label?: string; main?: boolean; small?: boolean; name?: string }) {
+export function CopyButton({ text, label = "Copy", main, small, name, wait }: { text: string; wait?: boolean; label?: string; main?: boolean; small?: boolean; name?: string }) {
   const [said, setSaid] = useState(""), t = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => () => clearTimeout(t.current), []);
   const copy = async () => { try { await platform.copyText(text); setSaid("Copied"); } catch { setSaid("Copy failed"); } clearTimeout(t.current); t.current = setTimeout(() => setSaid(""), 1600); };
-  return <button type="button" className={`btn ${main ? "btn-primary" : "btn-secondary"} ${small ? "btn-sm" : ""}`} data-main-action={main || undefined} aria-label={name && !said ? name : undefined} onClick={copy}><PixelIcon name={said === "Copied" ? "check" : "copy"} size={small ? 16 : 18} /><span aria-live="polite">{said || label}</span></button>;
+  return <button type="button" className={`btn ${main ? "btn-primary" : "btn-secondary"} ${small ? "btn-sm" : ""}`} data-main-action={main || undefined} aria-label={name && !said ? name : undefined} disabled={wait} onClick={copy}><PixelIcon name={said === "Copied" ? "check" : "copy"} size={small ? 16 : 18} /><span aria-live="polite">{said || label}</span></button>;
 }
 export function useSave() {
   const { toast } = useApp(), fail = (e: unknown) => toast(`Could not save: ${(e as Error).message ?? e}`);
@@ -24,7 +24,7 @@ const TONE_ICON = { good: "check", ok: "alert", bad: "x" } as const;
 function Mark({ tone }: { tone: Tone }) { return <span className="tk-mark" data-tone={tone} aria-hidden="true"><PixelIcon name={TONE_ICON[tone]} size={16} /></span>; }
 
 /** One large answer, what it is made of, then the details. */
-export function Answer({ view, text }: { view: Extract<ResultView, { kind: "answer" }>; text?: string }) {
+export function Answer({ view, text, wait }: { view: Extract<ResultView, { kind: "answer" }>; text?: string; wait?: boolean }) {
   const total = view.parts?.reduce((s, p) => s + p.value, 0) ?? 0;
   return (
     <div className="tk-answer">
@@ -32,7 +32,7 @@ export function Answer({ view, text }: { view: Extract<ResultView, { kind: "answ
       {view.parts && total > 0 && <div className="tk-parts"><div className="tk-bar" aria-hidden="true">{view.parts.map((p) => <i key={p.label} style={{ flexGrow: p.value / total }} />)}</div>
         <ul>{view.parts.map((p) => <li key={p.label}><i aria-hidden="true" />{p.label} <b>{Math.round((p.value / total) * 100)}%</b></li>)}</ul></div>}
       {view.rows && <dl className="tk-rows-out">{view.rows.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>}
-      {text && <div><CopyButton text={text} main label="Copy result" /></div>}
+      {text && <div><CopyButton text={text} main wait={wait} label="Copy result" /></div>}
       {view.note && <p className="tk-note">{view.note}</p>}
     </div>
   );
@@ -76,14 +76,14 @@ export function FileResult({ s }: { s: Session }) {
 }
 
 /** Text out, with Copy always in the same place. */
-export function TextOut({ out, download }: { out: ToolOutput; download: string }) {
+export function TextOut({ out, download, wait }: { out: ToolOutput; download: string; wait?: boolean }) {
   const text = out.text ?? "", cut = text.length > 200_000, size = text.length.toLocaleString("en-US"), lines = text.split("\n").length;
   return (
     <>
       <div className="tk-pane-top"><h2>Result</h2><span className="tk-size">{lines} {lines === 1 ? "line" : "lines"} · {size} characters</span></div>
       <pre className="tk-out" tabIndex={0} aria-label="Result text">{cut ? text.slice(0, 200_000) : text}</pre>
       {cut && <p className="tk-note">Only the first part is shown here. Copy and Download give you all of it.</p>}
-      <div className="tk-pane-act"><CopyButton text={text} main /><button type="button" className="btn btn-secondary" onClick={() => void platform.saveFile(download, "text/plain", new TextEncoder().encode(text))}><PixelIcon name="download" size={18} />Download</button></div>
+      <div className="tk-pane-act"><CopyButton text={text} main wait={wait} /><button type="button" className="btn btn-secondary" disabled={wait} onClick={() => void platform.saveFile(download, "text/plain", new TextEncoder().encode(text))}><PixelIcon name="download" size={18} />Download</button></div>
     </>
   );
 }

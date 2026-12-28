@@ -67,7 +67,7 @@ test("asks before a big download, keeps the choice of quality, and falls back to
   await page.locator('input[type="file"]').first().setInputFiles({ name: "ball.png", mimeType: "image/png", buffer: await ball(page) });
   await expect(page.getByText("One download first: 94 MB")).toBeVisible(); expect(asked).toBe(0);
   await page.getByRole("button", { name: "Download and remove background" }).click();
-  await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 }); expect(asked).toBeGreaterThan(0); await expect(page.getByText("The better model could not be used")).toBeVisible();
+  await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 }); expect(asked).toBeGreaterThan(0); await expect(page.getByText("The better version could not be downloaded")).toBeVisible();
   const modes = await settings(page); await expect(page.locator(".bgr-used")).toHaveText("This picture used the Small model.");
   await expect(modes.getByRole("button")).toHaveText(["Auto", "Small", "Lite", "Full"]); await expect(modes.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
   await modes.getByRole("button", { name: "Lite" }).click(); await expect(page.locator(".bgr-note")).toContainText("94 MB"); await page.reload(); await page.waitForSelector("html[data-ready]", { state: "attached" });

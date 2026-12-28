@@ -8,11 +8,11 @@ export const securityUi: UiFile = {
     next: ["password-strength-checker", "passphrase-generator"],
     fields: {
       length: { label: "Length", unit: "characters", control: "slider", slider: { min: 8, max: 64, step: 1, ends: ["Shorter", "Safer"] } },
-      upper: { label: "ABC", control: "chip", group: "Include" },
-      digits: { label: "123", control: "chip", group: "Include" },
-      symbols: { label: "#$&", control: "chip", group: "Include" },
+      upper: { label: "Capitals", control: "chip", group: "Include" },
+      digits: { label: "Numbers", control: "chip", group: "Include" },
+      symbols: { label: "Symbols", control: "chip", group: "Include" },
       ambiguous: { label: "Leave out look-alikes such as 0 and O, 1 and l", more: true },
-      count: { label: "How many at once", control: "stepper", more: true },
+      count: { label: "How many at once", control: "stepper" },
     },
   },
   "password-strength-checker": {

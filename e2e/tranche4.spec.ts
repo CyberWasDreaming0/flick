@@ -36,8 +36,8 @@ test("POS Bill makes an 80 mm page with CGST and SGST", async ({ page }) => {
   await page.goto("/tools/pos-bill-generator/");
   await expect(page.getByText("This is a sample")).toBeVisible(); await expect(page.getByRole("button", { name: "Download bill" })).toBeDisabled();
   await page.getByRole("button", { name: "Fill the form with this sample" }).click();
-  await page.locator("summary", { hasText: "UPI payment" }).click(); await fill(page, /UPI ID/, "cafe@upi");
-  await expect(page.getByText("Total ₹311.00")).toBeVisible(); await expect(page.getByText(/^3 items/)).toBeVisible();
+  await page.locator("summary", { hasText: "UPI QR code" }).click(); await fill(page, /UPI ID/, "cafe@upi");
+  await expect(page.getByText("Total ₹311.00")).toBeVisible(); await expect(page.getByText(/3 lines/)).toBeVisible();
   await page.waitForTimeout(1500);   // the preview redraws itself a moment after the last key
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download bill" }).click()]);
   const f = { bytes: new Uint8Array(readFileSync((await dl.path())!)) }, pg = (await PDFDocument.load(f.bytes)).getPage(0);

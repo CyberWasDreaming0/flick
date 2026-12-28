@@ -129,7 +129,7 @@ function TextLayout({ s }: { s: Session }) {
           <textarea id="tk-in" className="textarea" value={s.text} placeholder={s.ui.input?.placeholder} spellCheck={false} onChange={(e) => s.setText(e.target.value)} />
           <div className="tk-pane-act"><button type="button" className="btn btn-secondary" onClick={() => pick.current?.click()}><PixelIcon name="file" size={18} />Open a file</button><input ref={pick} type="file" hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void s.addFiles(f); }} />{!s.live && <MainButton s={s} />}</div>
         </section>
-        <section className="tk-pane" aria-label="Result" data-busy={s.running}>{s.err ? <ErrorNote s={s} /> : !s.out ? <Empty s={s} /> : v?.kind === "verdict" ? <Verdict view={v} /> : <TextOut out={s.out} download={`${s.tool.id}.${ext}`} />}</section>
+        <section className="tk-pane" aria-label="Result" data-busy={s.behind}>{s.err ? <ErrorNote s={s} /> : !s.out ? <Empty s={s} /> : v?.kind === "verdict" ? <Verdict view={v} /> : <TextOut out={s.out} download={`${s.tool.id}.${ext}`} wait={s.behind} />}</section>
       </div>
     </div>
   );
@@ -142,7 +142,7 @@ function CalculatorLayout({ s }: { s: Session }) {
     <>
       <div className="tk-two tk-calc">
         <div className="tk-in"><Settings s={s} title="Your numbers" />{!s.live && <div className="tk-act"><MainButton s={s} /></div>}</div>
-        <section className="tk-side tk-result" aria-label="Result" aria-live="polite" aria-atomic="true">{s.err ? <ErrorNote s={s} /> : v?.kind === "answer" ? <Answer view={v} text={s.out!.text} /> : s.out?.text ? <TextOut out={s.out} download={`${s.tool.id}.txt`} /> : <Empty s={s} />}</section>
+        <section className="tk-side tk-result" aria-label="Result" data-busy={s.behind} aria-live="polite" aria-atomic="true">{s.err ? <ErrorNote s={s} /> : v?.kind === "answer" ? <Answer view={v} text={s.out!.text} wait={s.behind} /> : s.out?.text ? <TextOut out={s.out} download={`${s.tool.id}.txt`} wait={s.behind} /> : <Empty s={s} />}</section>
       </div>
       {!s.err && v?.kind === "answer" && v.table && <AnswerTable table={v.table} />}
     </>
@@ -154,10 +154,10 @@ function GeneratorLayout({ s }: { s: Session }) {
   const v = s.out?.view, items = v?.kind === "list" ? v.items : s.out?.text ? [s.out.text] : [], one = items.length === 1;
   return (
     <div className="tk-gen">
-      <section className="tk-result" aria-label="Result">
-        {s.err ? <ErrorNote s={s} /> : one ? <output className="tk-made" data-long={items[0]!.length > 32}>{items[0]}</output> : <ul className="tk-many">{items.slice(0, 200).map((x, i) => <li key={i}><code>{x}</code><CopyButton small text={x} name={`Copy number ${i + 1}`} /></li>)}</ul>}
+      <section className="tk-result" aria-label="Result" data-busy={s.behind}>
+        {s.err ? <ErrorNote s={s} /> : one ? <output className="tk-made" data-long={items[0]!.length > 32}>{items[0]}</output> : <ul className="tk-many">{items.slice(0, 200).map((x, i) => <li key={i}><code>{x}</code><CopyButton small wait={s.behind} text={x} name={`Copy number ${i + 1}`} /></li>)}</ul>}
         {v?.kind === "list" && v.note && !s.err && <p className="tk-tone" data-tone={v.tone}><i aria-hidden="true" />{v.note}</p>}
-        <div className="tk-act">{items.length > 0 && !s.err && <CopyButton main text={items.join("\n")} label={one ? "Copy" : `Copy all ${items.length}`} />}<button type="button" className="btn btn-secondary tk-main" onClick={s.go}>{one ? s.ui.action : "Make new ones"}</button></div>
+        <div className="tk-act">{items.length > 0 && !s.err && <CopyButton main wait={s.behind} text={items.join("\n")} label={one ? "Copy" : `Copy all ${items.length}`} />}<button type="button" className="btn btn-secondary tk-main" onClick={s.go}>{one ? s.ui.action : "Make new ones"}</button></div>
       </section>
       <Settings s={s} />
     </div>
@@ -166,7 +166,7 @@ function GeneratorLayout({ s }: { s: Session }) {
 
 /* ---------- a document you fill in ---------- */
 function DocumentLayout({ s }: { s: Session }) {
-  const save = useSave(), all = s.tool.options, file = s.out?.files?.[0], head = s.out?.view?.kind === "headline" ? s.out.view : null, ready = !s.sampleShown && !s.missing.length && !!file && !s.err;
+  const save = useSave(), all = s.tool.options, file = s.out?.files?.[0], head = s.out?.view?.kind === "headline" ? s.out.view : null, ready = !s.behind && !s.sampleShown && !s.missing.length && !!file && !s.err;
   const filled = (f: OptionField) => s.opts[f.key] !== (s.ui.start?.[f.key] ?? f.default);
   return (
     <div className="tk-two tk-doc">
@@ -176,7 +176,7 @@ function DocumentLayout({ s }: { s: Session }) {
           : <details key={g.name} className="tk-more tk-set"><summary><PixelIcon name="chevron" size={16} /><span>{g.name}<small>{fields.some(filled) ? "Changed" : "Optional"} · {fields.map((f) => f.label).join(", ")}</small></span></summary>{body}</details>;
       })}</div>
       <section className="tk-side tk-result" aria-label="Preview" data-sample={s.sampleShown && !!file}>
-        <div className="tk-doc-top"><div><strong>{ready ? (head?.title ?? "Ready") : s.sampleShown ? "This is a sample" : "Almost there"}</strong><p>{s.missing.length ? `${s.sampleShown ? "To make yours, fill in" : "Still needed"}: ${s.missing.map((m) => m.toLowerCase()).join(" and ")}` : (head?.detail ?? "")}</p></div>
+        <div className="tk-doc-top"><div><strong>{ready || (s.behind && !s.missing.length && head) ? (head?.title ?? "Ready") : s.sampleShown ? "This is a sample" : "Almost there"}</strong><p>{s.missing.length ? `${s.sampleShown ? "To make yours, fill in" : "Still needed"}: ${s.missing.map((m) => m.toLowerCase()).join(" and ")}` : (head?.detail ?? "")}</p></div>
           <button type="button" className="btn btn-primary tk-main" data-main-action disabled={!ready} onClick={() => { if (file) void save.one(file); }}><PixelIcon name="download" size={18} />{s.ui.action}</button></div>
         {s.err ? <ErrorNote s={s} /> : file ? <div className="tk-paper"><PdfPages file={file} pages={2} />{s.sampleShown && <span className="tk-stamp">Sample</span>}</div> : s.touched ? <Empty s={s} /> : <Working s={s} />}
         {s.sampleShown && file && <Example s={s}>Fill the form with this sample</Example>}
@@ -198,7 +198,7 @@ function CheckLayout({ s }: { s: Session }) {
         <Settings s={s} />
         {!s.live && <div className="tk-act"><MainButton s={s} /></div>}
       </section>
-      <section className="tk-result" aria-label="Result" aria-live="polite">{s.err ? <ErrorNote s={s} /> : v?.kind === "verdict" ? <Verdict view={v} /> : s.out ? <TextOut out={s.out} download={`${s.tool.id}.txt`} /> : <Empty s={s} />}</section>
+      <section className="tk-result" aria-label="Result" data-busy={s.behind} aria-live="polite">{s.err ? <ErrorNote s={s} /> : v?.kind === "verdict" ? <Verdict view={v} /> : s.out ? <TextOut out={s.out} download={`${s.tool.id}.txt`} wait={s.behind} /> : <Empty s={s} />}</section>
     </div>
   );
 }

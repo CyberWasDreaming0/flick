@@ -49,7 +49,7 @@ const save = (d: PDFDocument) => { dropUnreachable(d); return d.save(); };
 
 export const pdfMerge = defineTool({
   id: "pdf-merge", name: "Merge PDF", category: "pdf",
-  description: "Combine several PDFs into one, in the order you add them.", keywords: ["merge", "combine", "join", "pdf"],
+  description: "Combine several PDFs into one, in the order you choose.", keywords: ["merge", "combine", "join", "pdf"],
   accepts: { ...PDF, min: 2, max: 50 }, processing: "local", options: [],
   async run(input, _o, ctx) {
     const fs = files(input, 2, 50);
