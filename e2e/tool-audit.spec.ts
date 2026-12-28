@@ -139,3 +139,17 @@ test("Exif Remover strips the metadata but keeps the picture", async ({ page }) 
   await run(page, "exif-remover", [jpg()], {});
   const [f] = await save(page); expect(isJpeg(f!.bytes)).toBe(true); expect(await dims(page, f!.bytes, "image/jpeg")).toEqual([4000, 3000]);
 });
+
+test("PDF pages drawn in the background keep the document's own fonts", async ({ page, browser }) => {
+  const html = "<style>@page{size:400px 200px;margin:0}body{margin:20px;background:#fff}h1{font:700 32px sans-serif;margin:0}p{font:24px serif}</style><h1>Embedded font 456</h1><p>Second line of text</p>";
+  const src = await browser.newPage({ viewport: { width: 400, height: 200 } }); await src.setContent(html);
+  const shot = await src.screenshot(), pdf = await src.pdf({ preferCSSPageSize: true, printBackground: true }); await src.close();
+  await page.goto("/tools/pdf-to-images/"); await page.locator('input[type="file"]').first().setInputFiles({ name: "own-font.pdf", mimeType: "application/pdf", buffer: pdf });
+  await page.getByRole("button", { name: /^Run/ }).first().click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).first().click()]), got = readFileSync((await dl.path())!);
+  const apart = await page.evaluate(async ([a, b]) => {
+    const px = async (u: string) => { const i = new Image(); i.src = `data:image/png;base64,${u}`; await i.decode(); const c = document.createElement("canvas"); c.width = 200; c.height = 100; const x = c.getContext("2d")!; x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, 200, 100); return x.getImageData(0, 0, 200, 100).data; };
+    const [p, q] = [await px(a!), await px(b!)]; let ink = 0, off = 0; for (let i = 0; i < p.length; i += 4) { ink += 255 - p[i]!; off += Math.abs(p[i]! - q[i]!); } return off / ink;
+  }, [shot.toString("base64"), got.toString("base64")]);
+  expect(apart).toBeLessThan(0.35);   // the wrong letters differ by more than half the ink
+});
