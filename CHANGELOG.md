@@ -13,6 +13,16 @@
 - Releases publish only after every platform is uploaded, so installed apps never see a half-built `latest.json`.
 
 ## [Unreleased]
+### Easier tools (pilot)
+- Eight tools have a new page made for their job: Background Remover, Merge PDF, Image Compressor, JSON Formatter, EMI Calculator, Password Generator, POS Bill Generator and Password Strength Checker. The button names the task, the result says what changed, and rare settings are under **More settings**.
+- **Background Remover**: drop a photo and it starts by itself. Before a large model is downloaded it says how big it is and offers a smaller one. Compare before and after with a slider; **Fix the edges** opens the brush.
+- **POS Bill**: starts empty with a marked sample next to it, instead of filled with a made-up shop.
+- **Feedback**: a clear button in the sidebar, and in the top bar on phones. After a result you can say it did not work, and an error can be reported with the tool filled in. File names and typed text are left out, and you see what is sent.
+- Fixed: **PDF to Images and every other tool that draws PDF pages could turn text into the wrong letters or leave lines out** when the PDF carries its own fonts, as most do. The same fault garbled previews.
+- Fixed: Password Strength Checker called a password "Fair" that falls in seconds. The verdict now follows the time, and the advice answers the problems found.
+- JSON errors say "There is an extra comma here" where that is the mistake.
+- Fixed: Merge PDF scrolled sideways on phones. Previews of short PDFs said "Preview unavailable".
+
 ### 0.2.2
 The background remover, the feedback form and the audit fixes below.
 
