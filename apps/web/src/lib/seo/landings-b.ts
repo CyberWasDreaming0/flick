@@ -168,8 +168,8 @@ export const LANDINGS_B: LandingCopy[] = [
     title: "Password Generator: Make Strong Random Passwords", desc: "Generate strong random passwords with the length and characters you choose, in batches. Made on your device and never sent or stored.",
     h1: "Random password generator",
     intro: "Open the page and a strong random password is waiting. Set the length, choose capitals, digits and symbols, and copy it. Passwords come from your browser's secure random source and are never sent or saved.",
-    steps: ["A strong password is ready as soon as the page opens. Press Copy to use it.", "Press Make another for a new one.", "Move the Length slider. Longer is safer.", "Switch Capitals, Numbers or Symbols off if a site does not allow them.", "Under More settings, make several at once or leave out look-alikes such as 0 and O."],
-    faq: [["How long should it be?", "Twenty characters, which is where the slider starts, is a strong choice."], ["Does it store my passwords?", "No. Copy it before you leave the page."], ["Can it avoid look-alike characters?", "Yes. Under More settings, switch on Leave out look-alikes."], ["Can I make several at once?", "Yes, under More settings."]],
+    steps: ["A strong password is ready as soon as the page opens. Press Copy to use it.", "Press Make another for a new one.", "Move the Length slider. Longer is safer.", "Switch Capitals, Numbers or Symbols off if a site does not allow them.", "Need several? Raise How many at once. Under More settings you can leave out look-alikes such as 0 and O."],
+    faq: [["How long should it be?", "Twenty characters, which is where the slider starts, is a strong choice."], ["Does it store my passwords?", "No. Copy it before you leave the page."], ["Can it avoid look-alike characters?", "Yes. Under More settings, switch on Leave out look-alikes."], ["Can I make several at once?", "Yes. Raise How many at once."]],
     related: ["secret-key-generator", "uuid-generator", "sha256-generator", "encrypt-text"],
   },
   {

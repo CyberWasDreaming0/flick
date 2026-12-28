@@ -214,7 +214,7 @@ export const TOOL_SEO_A: Record<string, PageCopy> = {
     title: "Password Generator: Strong Random Passwords Online", desc: "Make strong random passwords with the length and character types you choose. Uses your browser's secure random source. Nothing is sent or stored.",
     h1: "Strong password generator",
     intro: "Get a strong random password the moment you open the page. Change its length and which characters it uses, or make up to 50 at once. They come from your browser's secure random number source and are not sent anywhere.",
-    steps: ["A strong password is ready as soon as the page opens. Press Copy to use it.", "Press Make another for a new one.", "Move the Length slider. Longer is safer.", "Switch Capitals, Numbers or Symbols off if a site does not allow them.", "Under More settings, make several at once or leave out look-alikes such as 0 and O."],
+    steps: ["A strong password is ready as soon as the page opens. Press Copy to use it.", "Press Make another for a new one.", "Move the Length slider. Longer is safer.", "Switch Capitals, Numbers or Symbols off if a site does not allow them.", "Need several? Raise How many at once. Under More settings you can leave out look-alikes such as 0 and O."],
     faq: [["Are the passwords sent to a server?", "No. They are generated on your device and not stored."], ["How long should a password be?", "Longer is better. The default of 20 characters is a sound choice for most accounts."], ["Should I memorise it?", "Use a password manager instead."]],
     related: ["secret-key-generator", "hash-generator", "uuid-generator", "encrypt-text"],
   },
