@@ -11,7 +11,7 @@ const test = base.extend({
 });
 const run = (page: Page) => tool.done(page);
 const save = async (page: Page, index = 0) => (await tool.save(page))[index]!;
-const example = async (page: Page, id: string) => { await page.goto(`/tools/${id}/`); await page.getByRole("button", { name: /Try an example|Fill the form with this sample/ }).click(); await run(page); };
+const example = async (page: Page, id: string) => { await page.goto(`/tools/${id}/`); await tool.example(page); /* tools that open with an answer have no example button */ await run(page); };
 
 test("Offer Letter makes a one-page PDF from the example", async ({ page }) => {
   await example(page, "offer-letter-generator");
@@ -24,7 +24,7 @@ test("Experience Letter works out the service length", async ({ page }) => {
   expect((await save(page)).name).toBe("experience-letter-asha-verma.pdf");
 });
 test("Business Card Maker gives an A4 sheet of ten", async ({ page }) => {
-  await example(page, "business-card-maker");
+  await page.goto("/tools/business-card-maker/"); await run(page);   // it opens with sample details
   await expect(page.getByText(/Ten cards on one A4 page/)).toBeVisible();
   const d = await PDFDocument.load((await save(page)).bytes); expect(Math.round(d.getPage(0).getWidth())).toBe(595);
 });
@@ -42,6 +42,11 @@ test("File Splitter cuts a file into parts the joiner rebuilds", async ({ page }
   await run(page);
   const j = await save(page); expect(j.name).toBe("big.bin"); expect(j.bytes.length).toBe(1000);
 });
-for (const [id, needle] of [["svg-to-jsx", /strokeLinecap/], ["env-file-formatter", /Repeated: DB_URL/], ["csp-builder", /Content-Security-Policy: default-src 'self'/], ["late-payment-interest-calculator", /Interest\s+₹4,389\.04/], ["text-summarizer", /Key words: .*solar/]] as const) {
+for (const [id, needle] of [["svg-to-jsx", /strokeLinecap/], ["env-file-formatter", /Repeated: DB_URL/], ["csp-builder", /Content-Security-Policy: default-src 'self'/], ["text-summarizer", /Key words: .*solar/]] as const) {
   test(`${id} runs its example`, async ({ page }) => { await example(page, id); await expect(page.getByText(needle).first()).toBeVisible(); });
 }
+test("Late Payment Interest works out simple interest over 89 days", async ({ page }) => {
+  await page.goto("/tools/late-payment-interest-calculator/");
+  await tool.set(page, { amount: 100000, due: "2026-01-31", asOf: "2026-04-30", rate: 18 });
+  await expect(tool.result(page)).toContainText(/Interest\s*₹4,389\.04/);
+});

@@ -34,8 +34,8 @@ test("Redaction Checker finds text still sitting under a black box", async ({ pa
   await addFiles(page, [{ name: "bad.pdf", mimeType: "application/pdf", buffer: await coveredPdf(true) }]);
   await run(page);
   await expect(page.getByText(/NOT SAFELY REDACTED/)).toBeVisible({ timeout: 30000 });
-  await expect(page.getByText(/Page 1: .*4111/)).toBeVisible();
-  await expect(page.getByText(/Invoice total/).filter({ hasText: /Page 1:/ })).toHaveCount(0); // the visible line is not reported
+  await expect(page.locator(".tk-result")).toContainText(/Page 1:?\s*Card 4111/);
+  await expect(page.locator(".tk-result")).not.toContainText("Invoice total"); // the visible line is not reported
 });
 test("Redaction Checker clears a PDF with nothing hidden", async ({ page }) => {
   await page.goto("/tools/pdf-redaction-checker/");
@@ -57,7 +57,7 @@ test("Carousel Splitter cuts three matching slides and a ZIP", async ({ page }) 
   await expect(page.getByText(/3 slides of 1080 × 1350 px/)).toBeVisible();
   const f = await save(page);
   expect(f.name).toBe("panorama-slide-1.png"); expect(pngSize(f.bytes)).toEqual({ w: 1080, h: 1350 });
-  await expect(page.getByText("panorama-carousel.zip")).toBeVisible();
+  const all = await tool.save(page); expect(all.map((x) => x.name)).toEqual(["panorama-slide-1.png", "panorama-slide-2.png", "panorama-slide-3.png"]);   // Download all gives them in one ZIP
 });
 test("XML to JSON converts the example and points at a broken tag", async ({ page }) => {
   await page.goto("/tools/xml-to-json/");

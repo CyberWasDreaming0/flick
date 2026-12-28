@@ -34,16 +34,17 @@ test("Photo Collage Maker builds one PNG from several pictures", async ({ page }
 });
 test("Link-in-Bio makes a script-free page, with the picture embedded", async ({ page }) => {
   await page.goto("/tools/link-in-bio-page-generator/");
+  await page.getByRole("button", { name: "Fill the form with this sample" }).click();
   await addFiles(page, [{ name: "me.png", mimeType: "image/png", buffer: await png(page, 400, 300) }]);
   await run(page);
-  await expect(page.getByText(/page with 4 links/)).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/page with 2 links/)).toBeVisible({ timeout: 30000 });
   const html = new TextDecoder().decode((await save(page)).bytes);
   expect(html).toContain("data:image/jpeg;base64,"); expect(html).not.toMatch(/<script/i); expect(html).toContain("Asha Verma");
 });
 test("Compare Two CSVs lists what was added, removed and changed", async ({ page }) => {
   await page.goto("/tools/csv-compare/");
-  await tool.set(page, { key: "id" });
   await addFiles(page, [csv("id,name,qty\n1,Ann,5\n2,Bob,6\n3,Cy,7", "old.csv"), csv("id,name,qty\n1,Ann,9\n3,Cy,7\n4,Di,1", "new.csv")]);
+  await tool.set(page, { key: "id" });
   await run(page);
   await expect(page.getByText("1 added, 1 removed, 1 changed, 1 unchanged.")).toBeVisible({ timeout: 30000 });
   const out = new TextDecoder().decode((await save(page)).bytes);

@@ -227,3 +227,6 @@ img.tk-peek { background: repeating-conic-gradient(color-mix(in srgb, var(--ink)
 .tk-check > *, .tk-report, .tk-report > *, .tk-tablebox { min-width: 0; max-width: 100%; } .tk-tablebox td { white-space: nowrap; } .tk-tablebox td:last-child:not(:nth-child(-n + 4)) { white-space: normal; min-width: 220px; }
 @media (max-width: 720px) { .tk-text .tk-switch { flex-wrap: wrap; gap: 0 16px; } .tk-text .tk-switch label { flex: 1 1 0; } .tk-text .tk-switch .tk-help { flex: 0 0 100%; } }
 .tk-scroll { position: relative; }
+.tk-check[data-wide="true"] .tk-give .textarea:not(.tk-line) { height: auto; min-height: 180px; max-height: max(320px, 56vh); field-sizing: content; }
+.tk-slow { position: fixed; z-index: 30; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow-pop, 0 8px 28px rgb(0 0 0 / 0.16)); font-size: var(--t-sm); white-space: nowrap; }
+@media (max-width: 720px) { .tk-slow { bottom: calc(84px + env(safe-area-inset-bottom)); } }

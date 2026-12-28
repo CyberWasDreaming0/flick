@@ -60,7 +60,7 @@ Updated: 2026-12-28 (T-42, tool pages for all 636 tools; on `feat/tools-ux`, not
 | T-39 | Audit: 368 text and data tools run on odd input, file/PDF/media code read, SEO copy for 16 tools, wheel and UI review | all | done | T-38 | main |
 | T-40 | Feedback form to a private Discord channel (`docs/FEEDBACK.md`) | web, desktop | done in code; one real message delivered from a Mac; the deployed site and the desktop app UNVERIFIED | – | main |
 | T-41 | Background remover on BiRefNet with a download choice of Quick, Better edges and Finest edges, fallbacks, second look, clean edge colour | web, desktop | done in code; checked in one Chromium browser on an M4 Mac with and without its graphics card; Safari, Firefox, Windows, phones and the desktop app UNVERIFIED | – | main |
-| T-42 | Tool pages by kind of tool: 623 tools on nine layouts, the 13 editors reviewed, feedback, search copy (`docs/TOOLS_UX.md`, review in `docs/TOOLS_UX_REVIEW.md`) | fe+be | done in code; checked in Chromium only; Safari, Firefox, the desktop app and real phones UNVERIFIED | – | feat/tools-ux |
+| T-42 | Tool pages by kind of tool: 623 tools on eight layouts, the 13 editors reviewed, feedback, search copy (`docs/TOOLS_UX.md`, review in `docs/TOOLS_UX_REVIEW.md`) | fe+be | done in code; checked in Chromium only; Safari, Firefox, the desktop app and real phones UNVERIFIED | – | feat/tools-ux |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 

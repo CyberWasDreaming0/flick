@@ -160,11 +160,11 @@ export interface ToolUi {
   preview?: "box" | "text" | "button" | "background" | "blob" | "colors";
   /** Two options that can be swapped with one press, such as "from" and "to". */
   swap?: [string, string];
-  /** What will come out, shown before there is a result. */
-/** Whether the files can be put in order. Left out: yes when the tool needs two or more. */
+  /** Whether the files can be put in order. Left out: yes when the tool needs two or more. */
   order?: boolean;
   /** Seconds between fresh answers, for tools whose answer depends on the time of day. */
   every?: number;
+  /** What will come out, shown before there is a result. */
   empty: string;
   /** Section order for documents. `open` sections start unfolded. */
   groups?: { name: string; open?: boolean }[];

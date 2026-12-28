@@ -37,7 +37,7 @@ test("Compress PDF to Size shrinks pictures only as far as the limit needs", asy
   await addFiles(page, [{ name: "scan.pdf", mimeType: "application/pdf", buffer: source }]);
   await tool.set(page, { size: 300 });
   await run(page);
-  await expect(page.getByText(/Done: /)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/under your limit/)).toBeVisible({ timeout: 60_000 });
   const out = await save(page);
   expect(out.name).toBe("scan-compressed.pdf");
   expect(out.bytes.length).toBeLessThanOrEqual(300_000);
@@ -81,8 +81,8 @@ test("Find Duplicate Images groups a resized, recompressed copy with its origina
   await addFiles(page, [{ name: "holiday.png", mimeType: "image/png", buffer: original }, { name: "holiday-small.jpg", mimeType: "image/jpeg", buffer: copy }, { name: "different.png", mimeType: "image/png", buffer: other }]);
   await run(page);
   await expect(page.getByText(/1 group of the same picture in 3 pictures/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/keep\s+holiday\.png/)).toBeVisible();
-  await expect(page.getByText(/same\s+holiday-small\.jpg/)).toBeVisible();
+  await expect(page.getByRole("row", { name: /^keep holiday\.png/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^same holiday-small\.jpg/ })).toBeVisible();
   await expect(page.getByText(/Group 1 \(2 files\)/)).toBeVisible();      // the different picture is not in any group
   await expect(page.getByText(/Group 2/)).toHaveCount(0);
 });

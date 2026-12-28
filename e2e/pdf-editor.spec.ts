@@ -1,7 +1,7 @@
 import { expect, test as base, type Page, type Locator } from "@playwright/test";
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
 import { readFileSync } from "node:fs";
-import * as tool from "./tool";
+import * as toolPage from "./tool";
 
 const test = base.extend({
   page: async ({ page }, use) => {
@@ -215,8 +215,8 @@ test("redaction removes the text under the box from the saved file", async ({ pa
 test("a password-protected PDF asks for the password and then opens", async ({ page }) => {
   await page.goto("/tools/pdf-protect/");
   await page.locator('input[type="file"]').last().setInputFiles({ name: "secret.pdf", mimeType: "application/pdf", buffer: await sample() });
-  await tool.set(page, { password: "open-sesame" }); await tool.done(page);
-  const locked = (await tool.save(page))[0]!.bytes;
+  await toolPage.set(page, { password: "open-sesame" }); await toolPage.done(page);
+  const locked = (await toolPage.save(page))[0]!.bytes;
   await page.goto("/tools/pdf-editor/");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "secret-protected.pdf", mimeType: "application/pdf", buffer: locked });
   const dialog = page.getByRole("dialog", { name: "This PDF needs a password" });

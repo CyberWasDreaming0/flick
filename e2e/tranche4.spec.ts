@@ -41,10 +41,10 @@ test("POS Bill makes an 80 mm page with CGST and SGST", async ({ page }) => {
 });
 test("Salary Slip shows net pay in words and refuses deductions above earnings", async ({ page }) => {
   await page.goto("/tools/salary-slip-generator/");
+  await page.getByRole("button", { name: "Fill the form with this sample" }).click();
   await run(page);
   await expect(page.getByText(/net pay ₹/)).toBeVisible();
   expect((await PDFDocument.load((await save(page)).bytes)).getPageCount()).toBe(1);
-  await page.getByRole("button", { name: "Fill the form with this sample" }).click().catch(() => {});
   await page.getByRole("textbox", { name: "Amount, line 1" }).last().fill("900000");
   await expect(page.getByText(/more than earnings/)).toBeVisible();
 });

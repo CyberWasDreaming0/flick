@@ -70,7 +70,7 @@ test("on a phone the layout stacks and nothing scrolls sideways", async ({ page 
 });
 
 test("hovering anything inside a tool row shows the pointer cursor", async ({ page }) => {
-  await page.goto("/tools/pdf-split/");
+  await page.goto("/c/pdf/");
   for (const sel of [".tool-row h3", ".tool-row p", ".tool-row .ico"]) {
     expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).cursor), sel).toBe("pointer");
   }

@@ -57,7 +57,7 @@ test("text and validator tools work from their keyword pages", async ({ page }) 
   await page.goto("/gstin-validator/");
   await tool.type(page, "27AAPFU0939F1ZV\n27AAPFU0939F1ZX");
   await expect(page.locator(".tk")).toContainText("Maharashtra");
-  await expect(page.locator(".tk")).toContainText("INVALID");
+  await expect(page.locator(".tk")).toContainText(/invalid/i);
 
   await page.goto("/gst-calculator/");
   await expect(page.locator(".tk")).toContainText("CGST @ 9%");

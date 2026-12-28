@@ -26,6 +26,7 @@ export function ToolPage({ tool, preset, heading, blurb }: { tool: ToolDefinitio
       {s.pageOver && <div className="page-drop" role="status"><div><PixelIcon name="upload" size={28} /><strong>{s.max === 1 && s.files.length ? "Drop to use this file instead" : "Drop to add"}</strong></div></div>}
       <Head tool={tool} heading={heading ?? tool.name} blurb={blurb ?? tool.description} />
       <Body s={s} />
+      {s.live && <Slow s={s} />}
       <p className="sr-only" role="status">{s.running && !s.live ? tool.ui!.working : done && !s.live && !s.stale ? "Your result is ready" : ""}</p>
       {done && <div className="tk-after">{(!s.live || s.touched || s.files.length > 0) && <DidItWork tool={tool} />}<NextSteps s={s} /></div>}
     </div>
@@ -149,6 +150,7 @@ function DocumentLayout({ s }: { s: Session }) {
         <div className="tk-doc-top"><div><strong>{ready || (s.behind && !s.missing.length && head) ? (head?.title ?? "Ready") : s.sampleShown ? "This is a sample" : "Almost there"}</strong><p>{s.missing.length ? `${s.sampleShown ? "To make yours, fill in" : "Still needed"}: ${s.missing.map((m) => m.toLowerCase()).join(" and ")}` : (head?.detail ?? "")}</p></div>
           {text ? <CopyButton main text={text} wait={!ready} label={s.ui.action} /> : <button type="button" className="btn btn-primary tk-main" data-main-action disabled={!ready} onClick={() => { if (file) void save.one(file); }}><PixelIcon name="download" size={18} />{s.ui.action}</button>}</div>
         {s.err ? <ErrorNote s={s} /> : text ? <><pre className="tk-out" tabIndex={0} aria-label="Result text">{text}</pre></> : file ? <div className="tk-paper" data-page={s.ui.show === "page"}>{s.ui.show === "page" ? <WebPage html={new TextDecoder().decode(file.bytes)} /> : kindOf(file) === "pdf" ? <PdfPages file={file} pages={2} /> : <pre className="tk-out" tabIndex={0} aria-label="Result text">{new TextDecoder().decode(file.bytes)}</pre>}{s.sampleShown && <span className="tk-stamp">Sample</span>}</div> : s.touched ? <Empty s={s} /> : <Working s={s} />}
+        {file && !head && !s.err && !s.sampleShown && s.out?.text && <p className="tk-help tk-said" role="status">{s.out.text}</p>}
         {s.sampleShown && (file || text) && <Example s={s}>Fill the form with this sample</Example>}
       </section>
     </div>
@@ -159,19 +161,27 @@ function DocumentLayout({ s }: { s: Session }) {
 function CheckLayout({ s }: { s: Session }) {
   const pick = useRef<HTMLInputElement>(null);
   if (s.takesFiles && !s.takesText) return <FileLayout s={s} />;
-  const wide = s.ui.input?.control !== "secret" && s.ui.input?.control !== "line";
+  const wide = s.ui.input?.control !== "secret" && s.ui.input?.control !== "line", first = s.takesText && s.tool.options.some((o) => o.ui?.required);   // without a pattern there is nothing to test, so it comes before the text
   return (
     <div className="tk-check" data-wide={wide}>
       <section className="tk-in"><Note s={s} />
+        {first && <Settings s={s} />}
         {s.takesText ? <TextInput s={s} /> : null}
         {s.files.length > 0 && <FileList s={s} />}
         {s.takesText && (wide || s.takesFiles) && <div className="tk-pane-act">{(s.takesFiles || wide) && <button type="button" className="btn btn-secondary btn-sm" onClick={() => pick.current?.click()}><PixelIcon name="file" size={16} />Open a file</button>}{s.text && <button type="button" className="btn btn-ghost btn-sm" onClick={s.again}>Clear</button>}<input ref={pick} type="file" hidden multiple={s.max > 1 || /\n(---|===)\n/.test(s.ui.input?.placeholder ?? "")} accept={acceptOf(s)} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void s.addFiles(f); }} /></div>}
-        <Settings s={s} />
+        {!first && <Settings s={s} />}
         {!s.live && <div className="tk-act"><MainButton s={s} /></div>}
       </section>
       <section className="tk-result" aria-label="Result" data-busy={s.behind} aria-live="polite">{s.err ? <ErrorNote s={s} /> : s.out ? <TextResult s={s} out={s.out} wait={s.behind} /> : <Empty s={s} />}</section>
     </div>
   );
+}
+
+/** Live answers normally take no time. When one does, say so and let people stop it. */
+function Slow({ s }: { s: Session }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => { setLate(false); if (!s.running) return; const h = setTimeout(() => setLate(true), 1200); return () => clearTimeout(h); }, [s.running]);
+  return late && s.running ? <div className="tk-slow" role="status"><span>{s.ui.working}…</span><button type="button" className="btn btn-secondary btn-sm" onClick={s.cancel}>Cancel</button></div> : null;
 }
 
 /* ---------- a reference to look things up in ---------- */

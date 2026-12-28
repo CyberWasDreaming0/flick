@@ -14,9 +14,9 @@ export const add = (page: Page, files: File | File[]) => page.locator('.tk input
 export const type = (page: Page, text: string) => page.locator(".tk #tk-in, .tk [data-tool-input]").first().fill(text);
 
 export async function set(page: Page, values: Values) {
-  await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>(".tk details").forEach((d) => { d.open = true; }));
   for (const [key, v] of Object.entries(values)) {
-    const w = page.locator(`.tk [data-opt="${key}"]`).first(); await w.waitFor();
+    const w = page.locator(`.tk [data-opt="${key}"]`).first(); await w.waitFor({ state: "attached" });
+    await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>(".tk details").forEach((d) => { d.open = true; })); await w.waitFor();
     const tag = await w.evaluate((e) => e.tagName);
     if (tag === "SELECT") { await w.selectOption(String(v)); continue; }
     if (typeof v === "boolean") { const b = tag === "BUTTON" ? w : w.getByRole("switch"), on = await b.evaluate((e) => (e.getAttribute("aria-checked") ?? e.getAttribute("aria-pressed")) === "true"); if (on !== v) await b.click(); continue; }
@@ -38,3 +38,19 @@ export async function save(page: Page): Promise<Saved[]> {
   return many && /\.zip$/i.test(f.name) ? Object.entries(unzipSync(new Uint8Array(f.bytes))).map(([name, bytes]) => ({ name, bytes: Buffer.from(bytes) })) : [f];
 }
 export async function run(page: Page, id: string, files: File | File[], values: Values = {}) { await page.goto(`/tools/${id}/`); await add(page, files); await set(page, values); await done(page); }
+/** Presses "Try an example" when the page has one. A document page shows it once its sample is drawn. */
+export async function example(page: Page): Promise<boolean> {
+  const b = page.getByRole("button", { name: /Try an example|Fill the form with this sample/ }).first(), slow = await page.locator(".tk-doc-top").count() > 0;
+  await b.waitFor({ timeout: slow ? 8000 : 700 }).catch(() => {}); if (!await b.count()) return false; await b.click(); return true;
+}
+/** Waits for a result and gives back what went wrong, or "". A sample may take a moment to be made, and a page that is not live has its own button to press first. */
+export async function outcome(page: Page, ms = 15_000): Promise<string> {
+  const b = main(page);
+  for (let pressed = false, end = Date.now() + ms; !await page.locator(".tk-after").count();) {
+    const name = await b.count() ? (await b.innerText()).trim() : ""; if (/^(Run|Generate|Submit|Process|Go|OK)$/i.test(name)) return `button says ${name}`;
+    if (Date.now() > end || await problem(page).count()) return `no result. ${(await problem(page).allInnerTexts()).join(" ")}`;
+    if (!pressed && name && !/^(Download|Copy)/.test(name) && await b.isEnabled()) { pressed = true; await b.click(); }
+    await page.waitForTimeout(100);
+  }
+  return "";
+}
