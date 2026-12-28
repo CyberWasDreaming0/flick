@@ -206,3 +206,6 @@ img.tk-peek { background: repeating-conic-gradient(color-mix(in srgb, var(--ink)
 .tk-big[data-mid="true"] output { font-size: clamp(30px, 3.6vw, 42px); }
 .app-ui .tk .page-title::first-letter { text-transform: uppercase; }
 .tk-stage:has(> audio) { min-height: 132px; } .tk-gen > .tk-result > .tk-stage:has(> audio) { min-height: 72px; }
+.st-try { display: flex; justify-content: center; }
+.rec-more { width: 100%; } .rec-more .rec-selects { padding-top: var(--s-3); }
+@media (max-width: 480px) { .app-ui .toolbar .search-field { width: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }

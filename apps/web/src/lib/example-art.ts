@@ -16,3 +16,21 @@ async function hills(type: "image/png" | "image/jpeg", name: string): Promise<Fi
 const JOBS: Partial<Record<ExampleFileKind, () => Promise<FileInput | null>>> = { png: () => hills("image/png", "hills.png"), "png-large": () => hills("image/png", "hills.png"), "jpeg-photo": () => hills("image/jpeg", "hills.jpg") };
 /** The page's own sample where it has a nicer one, otherwise the plain one the tests use. */
 export async function pageExample(kind: ExampleFileKind): Promise<FileInput> { return (await JOBS[kind]?.()) ?? (await import("@flick/tools/src/example-files")).exampleFile(kind); }
+
+async function drawn(w: number, h: number, name: string, type: "image/png" | "image/jpeg", draw: (g: CanvasRenderingContext2D) => void): Promise<File> {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")!); const b = await new Promise<Blob>((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error("empty"))), type, 0.92)); return new File([b], name, { type });
+}
+const SANS = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
+/** A made-up chat with made-up details in it (an example.com address, a 555 number and the card number banks print in their manuals). */
+export const sampleChat = () => drawn(1100, 1000, "sample-chat.png", "image/png", (g) => {
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, 1100, 1000); g.fillStyle = "#f0efec"; g.fillRect(0, 0, 1100, 110); g.fillStyle = "#1a1a1a"; g.font = `600 36px ${SANS}`; g.fillText("Order help", 60, 68);
+  const say = (y: number, mine: boolean, lines: string[]) => { g.font = `32px ${SANS}`; const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 60, h = lines.length * 46 + 36, x = mine ? 1040 - w : 60; g.fillStyle = mine ? "#dfe5ff" : "#f0efec"; g.beginPath(); g.roundRect(x, y, w, h, 22); g.fill(); g.fillStyle = "#1a1a1a"; lines.forEach((l, i) => g.fillText(l, x + 30, y + 54 + i * 46)); };
+  say(150, false, ["Hi, how can we help today?"]); say(270, true, ["My parcel has not arrived.", "My email is jamie.lee@example.com"]); say(440, false, ["Thanks. Which number can we call?"]); say(560, true, ["+1 (202) 555-0147", "I paid with card 4111 1111 1111 1111"]); say(730, false, ["Got it. We will write to you today."]);
+});
+/** A sheet of paper photographed at an angle on a table. */
+export const samplePaper = () => drawn(1200, 1500, "sample-page.jpg", "image/jpeg", (g) => {
+  const wood = g.createLinearGradient(0, 0, 1200, 1500); wood.addColorStop(0, "#5b4636"); wood.addColorStop(1, "#3c2d23"); g.fillStyle = wood; g.fillRect(0, 0, 1200, 1500); g.strokeStyle = "rgba(0,0,0,.12)"; for (let y = 0; y < 1500; y += 90) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(400, y + 26, 800, y - 26, 1200, y + 10); g.stroke(); }
+  g.save(); g.translate(600, 750); g.rotate(-0.07); g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 40; g.shadowOffsetY = 18; const paper = g.createLinearGradient(-400, -560, 400, 560); paper.addColorStop(0, "#f6f1e6"); paper.addColorStop(1, "#ddd5c4"); g.fillStyle = paper; g.fillRect(-410, -570, 820, 1140); g.shadowColor = "transparent";
+  g.fillStyle = "#23211d"; g.font = "600 46px Georgia, serif"; g.fillText("Meeting notes", -330, -450); g.font = "29px Georgia, serif";
+  ["Three things to finish this week:", "", "1.  Print the flyers for Saturday", "2.  Book the hall before Thursday", "3.  Send everyone the new address", "", "Bring tea, cups and the long table.", "Doors open at half past nine."].forEach((l, i) => g.fillText(l, -330, -350 + i * 62)); g.strokeStyle = "#2d4fb3"; g.lineWidth = 4; g.beginPath(); g.moveTo(-330, 300); g.bezierCurveTo(-270, 210, -250, 390, -190, 290); g.bezierCurveTo(-160, 240, -130, 360, -60, 290); g.stroke(); g.restore();
+});

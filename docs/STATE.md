@@ -59,7 +59,7 @@ Updated: 2026-12-28 (T-42, tool pages pilot; not merged, waiting for the owner's
 | T-38 | Wheel for everything: system wheel, regrouped file wheels, 3 looks, native Mac moves, 16 tools (`docs/WHEEL.md`) | all | done, merged; browser and unit tested; hand-tested on a Mac: opening the wheel, Left half, Pick a colour, Battery; other native moves NOT hand-tested; Windows UNVERIFIED | – | main |
 | T-39 | Audit: 368 text and data tools run on odd input, file/PDF/media code read, SEO copy for 16 tools, wheel and UI review | all | done | T-38 | main |
 | T-40 | Feedback form to a private Discord channel (`docs/FEEDBACK.md`) | web, desktop | done in code; one real message delivered from a Mac; the deployed site and the desktop app UNVERIFIED | – | main |
-| T-41 | Background remover on BiRefNet with Auto, Lite and Full, fallbacks, second look, clean edge colour | web, desktop | done in code; checked in one Chromium browser on an M4 Mac with and without its graphics card; Safari, Firefox, Windows, phones and the desktop app UNVERIFIED | – | main |
+| T-41 | Background remover on BiRefNet with a download choice of Quick, Better edges and Finest edges, fallbacks, second look, clean edge colour | web, desktop | done in code; checked in one Chromium browser on an M4 Mac with and without its graphics card; Safari, Firefox, Windows, phones and the desktop app UNVERIFIED | – | main |
 | T-42 | Tool pages by kind of tool: schema, layouts, 8 pilot tools, feedback, search copy (`docs/TOOLS_UX.md`) | fe+be | pilot done; 628 tools to go after the owner's OK | – | feat/tools-ux |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).

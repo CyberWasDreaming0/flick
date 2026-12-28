@@ -44,7 +44,7 @@ export const TOOL_SEO_S16: Record<string, PageCopy> = {
     faq: [
       ["Is it really free, with no watermark?", "Yes. There is no watermark, no daily limit, no credits and no account. The page is open source (MIT)."],
       ["Are my photos uploaded?", "No. The model runs on your device. The model itself is downloaded once from Hugging Face, a public host for open models, and then kept by your browser."],
-      ["Which quality should I choose?", "Leave it on Auto, under More settings. It uses Full on computers with a capable graphics card and Lite on the rest. Lite is a 94 MB download and good for most photos. Full is 451 MB and keeps the most detail, but without a graphics card it can take half a minute or more per picture. Phones use a small 42 MB model."],
+      ["Which quality should I choose?", "You are asked before anything is downloaded. Quick is 42 MB and fine for clear subjects. Better edges is 94 MB and suits most photos. Finest edges is 451 MB and keeps the most detail, but it needs a capable graphics card to be quick. Each one is downloaded once and then kept."],
       ["What works best?", "A clear subject that stands out from its background. Very busy or similar-coloured backgrounds, glass and wispy hair are harder, which is what Fix the edges is for."],
       ["Which formats can I save?", "PNG (keeps transparency), WebP and JPG. JPG cannot be transparent, so the background becomes white unless you pick one."],
     ],
