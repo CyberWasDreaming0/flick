@@ -12,6 +12,9 @@ describe("tool pages", () => {
     expect([...listed].sort()).toEqual([...byId.keys()].sort());
     for (const t of tools) expect(LAYOUT_OF[t.id] === "editor", t.id).toBe(!!t.studio);
   });
+  it("no tool is left on a page nobody planned: each has an entry or its own editor", () => {
+    const own = new Set(LAYOUT_PLAN.editor.trim().split(/\s+/)); expect([...byId.keys()].filter((id) => !UI[id] && !own.has(id))).toEqual([]);
+  });
   it("entries agree with the plan and point at real tools and options", () => {
     for (const [id, u] of Object.entries(UI)) {
       const t = byId.get(id)!; expect(t, id).toBeTruthy(); expect(u.layout, id).toBe(LAYOUT_OF[id]);

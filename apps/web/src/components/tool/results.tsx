@@ -66,12 +66,15 @@ export function FileResult({ s }: { s: Session }) {
   const save = useSave(), out = s.out!, files = out.files ?? [], many = files.length > 1, head = out.view?.kind === "headline" ? out.view : null;
   const one = files[0], src = s.files.length === 1 && s.files[0]!.bytes.length ? s.files[0]! : null;
   const before = useObjectUrl(src && one && !many && kindOf(src) === "image" && kindOf(one) === "image" ? src : null), after = useObjectUrl(before && one ? one : null);
+  // Sliding between them only makes sense when both have the same shape: not after a turn or a crop.
+  const [alike, setAlike] = useState<boolean | null>(null);
+  useEffect(() => { setAlike(null); if (!before || !after) return; let on = true; const shape = (u: string) => new Promise<number>((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth / i.naturalHeight); i.onerror = () => ok(0); i.src = u; }); void Promise.all([shape(before), shape(after)]).then(([a, b]) => { if (on) setAlike(a! > 0 && Math.abs(a! / b! - 1) < 0.02); }); return () => { on = false; }; }, [before, after]);
   if (!one) return <TextResult s={s} out={out} />;
   return (
     <div className="tk-done">
       <div className="tk-done-top"><Mark tone="good" /><div><strong>{head?.title ?? (many ? `${files.length} files are ready` : "Your file is ready")}</strong><p>{head?.detail ?? (many ? formatBytes(files.reduce((n, f) => n + f.bytes.length, 0)) : `${one.name} · ${formatBytes(one.bytes.length)}`)}</p></div></div>
       <button type="button" className="btn btn-primary tk-main" data-main-action disabled={s.stale} onClick={() => void (many ? save.all(files) : save.one(one))}><PixelIcon name="download" size={18} />{many ? `Download all ${files.length} as a ZIP` : "Download"}</button>
-      {before && after ? <Compare before={before} after={after} beforeLabel="Before" afterLabel="After" /> : !many && one && !many && kindOf(one) !== "other" && kindOf(one) !== "text" ? <div className="tk-stage"><Peek file={one} /></div> : null}
+      {before && after && alike === null ? <span className="skeleton tk-peek" /> : before && after && alike ? <Compare before={before} after={after} beforeLabel="Before" afterLabel="After" /> : !many && one && !many && kindOf(one) !== "other" && kindOf(one) !== "text" ? <div className="tk-stage"><Peek file={one} /></div> : null}
       {out.text && !out.view && <TextResult s={s} out={{ text: out.text }} />}
       {many && <ul className="tk-files">{files.slice(0, 60).map((f, i) => { const was = s.files.length === files.length ? s.files[i]!.size : 0; return <li key={`${f.name}-${i}`}><Thumb file={f} /><span className="tk-name" title={f.name}>{f.name}</span><span className="tk-size">{was > f.bytes.length ? `${formatBytes(was)} → ` : ""}{formatBytes(f.bytes.length)}</span><button type="button" className="icon-btn" aria-label={`Download ${f.name}`} title="Download" onClick={() => void save.one(f)}><PixelIcon name="download" size={18} /></button></li>; })}</ul>}
     </div>

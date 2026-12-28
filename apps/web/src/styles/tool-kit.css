@@ -208,7 +208,7 @@ img.tk-peek { background: repeating-conic-gradient(color-mix(in srgb, var(--ink)
 .tk-stage:has(> audio) { min-height: 132px; } .tk-gen > .tk-result > .tk-stage:has(> audio) { min-height: 72px; }
 .st-try { display: flex; justify-content: center; }
 .rec-more { width: 100%; } .rec-more .rec-selects { padding-top: var(--s-3); }
-@media (max-width: 480px) { .app-ui .toolbar .search-field { width: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; } }
+@media (max-width: 480px) { .app-ui .toolbar .search-field { width: 44px; padding: 0; justify-content: center; gap: 0; } .app-ui .toolbar .search-field span { display: none; } }
 .tk-said { flex-basis: 100%; white-space: pre-line; } .tk-secret { width: 100%; }
 .tk-seg[data-square="true"] { display: grid; grid-template-columns: 1fr 1fr; justify-self: stretch; }
 .tk-calc .tk-out, .tk-side .tk-out { height: auto; min-height: 0; max-height: 480px; background: var(--panel); }
@@ -224,4 +224,6 @@ img.tk-peek { background: repeating-conic-gradient(color-mix(in srgb, var(--ink)
 .tk-worn[data-glass="true"] { background: radial-gradient(circle at 30% 35%, var(--accent) 0 22%, transparent 22.4%), radial-gradient(circle at 68% 62%, var(--warn) 0 18%, transparent 18.4%), repeating-linear-gradient(0deg, var(--hover) 0 12px, transparent 12px 28px); }
 @media (max-width: 899px) { .tk-text .tk-pane:first-child .textarea { min-height: 140px; } .tk-text .tk-pane:first-child { grid-template-rows: auto minmax(140px, auto) auto; } .tk-text .tk-pane .tk-out { min-height: 160px; } .tk-text .tk-pane { grid-template-rows: auto minmax(160px, auto) auto; } }
 .tk-big[data-said="true"] output { font: 500 20px/1.4 var(--font-sans); letter-spacing: -0.01em; }
-.tk-check > *, .tk-report, .tk-report > *, .tk-tablebox { min-width: 0; max-width: 100%; } .tk-tablebox td { white-space: nowrap; } .tk-tablebox td:last-child:not(:nth-child(-n + 4)) { white-space: normal; min-width: 96px; }
+.tk-check > *, .tk-report, .tk-report > *, .tk-tablebox { min-width: 0; max-width: 100%; } .tk-tablebox td { white-space: nowrap; } .tk-tablebox td:last-child:not(:nth-child(-n + 4)) { white-space: normal; min-width: 220px; }
+@media (max-width: 720px) { .tk-text .tk-switch { flex-wrap: wrap; gap: 0 16px; } .tk-text .tk-switch label { flex: 1 1 0; } .tk-text .tk-switch .tk-help { flex: 0 0 100%; } }
+.tk-scroll { position: relative; }

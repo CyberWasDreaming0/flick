@@ -49,7 +49,15 @@ function Head({ tool, heading, blurb }: { tool: ToolDefinition; heading: string;
 function FileLayout({ s }: { s: Session }) {
   const many = s.max > 1, side = useRef<HTMLDivElement>(null), left = s.min - s.files.length;
   // On one column the answer is below the fold: bring it into view once.
-  useEffect(() => { if (s.out && !s.stale && window.matchMedia("(max-width: 1023px)").matches) side.current?.scrollIntoView({ block: "start", behavior: document.documentElement.dataset.reducedMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [s.out, s.stale]);
+  // Bring a finished result into view: always when a button was pressed for it, but only once where it follows every change, or a slider would pull the page away.
+  const shownOnce = useRef(false);
+  useEffect(() => {
+    if (!s.out) { shownOnce.current = false; return; }
+    if (s.stale || !side.current || (s.live && shownOnce.current)) return;
+    shownOnce.current = true;
+    const small = window.matchMedia("(max-width: 1023px)").matches, top = side.current.getBoundingClientRect().top;
+    if (small || top < 0) side.current.scrollIntoView({ block: "start", behavior: document.documentElement.dataset.reducedMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [s.out, s.stale, s.live]);
   // Someone writing in the start page's own text box must not lose it under their fingers.
   const [typing, setTyping] = useState(false);
   if (!s.files.length && (typing || !(s.takesText && s.text))) return <Start s={s} onTyping={setTyping} />;

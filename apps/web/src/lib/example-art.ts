@@ -59,6 +59,7 @@ async function film(later: boolean): Promise<FileInput> {
 }
 const made = async (id: string, input: Parameters<typeof runTool>[1], opts: Parameters<typeof runTool>[2] = {}): Promise<FileInput[]> => ((await runTool(id, input, opts).promise).files ?? []).map((f) => ({ name: f.name, type: f.mime, size: f.bytes.length, bytes: f.bytes }));
 const STAND_IN: Record<string, () => Promise<FileInput[]>> = {
+  "font-preview": async () => { const bytes = new Uint8Array(await (await fetch("/fonts/noto/NotoSans-Regular.ttf")).arrayBuffer()); return [{ name: "NotoSans-Regular.ttf", type: "font/ttf", size: bytes.length, bytes }]; },
   "excel-to-csv": async () => made("csv-to-excel", { text: "Name,City,Score\nAda,Lisbon,91\nLin,Taipei,84\nSam,Austin,77" }), "word-to-pdf": async () => made("pdf-to-word", { files: [await pageExample("pdf")] }), "office-to-pdf": async () => made("pdf-to-word", { files: [await pageExample("pdf")] }),
   "file-joiner": async () => made("file-splitter", { files: [await pageExample("zip")] }, { size: 0.1, unit: "kb" }),
 };

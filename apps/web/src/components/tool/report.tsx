@@ -36,8 +36,8 @@ export function CopyList({ text, wait }: { text: string; wait?: boolean }) {
   if (parts.length > 1) return <div className="tk-report"><ol className="tk-many tk-posts">{parts.map((p, i) => <li key={i}><span><small>{i + 1} of {parts.length} · {[...p].length} characters</small><p>{p}</p></span><CopyButton small wait={wait} text={p} name={`Copy post ${i + 1}`} /></li>)}</ol><div className="tk-act"><CopyButton text={parts.join("\n\n")} main wait={wait} label="Copy all of it" /></div></div>;
   const lines = text.split("\n").filter((l) => l.trim());
   return (
-    <div className="tk-report"><ul className="tk-many tk-named">{lines.slice(0, 300).map((l, i) => { const m = /^([A-Za-z][^:]{0,30}?)(?::\s+|\s{2,})(\S.*)$/.exec(l); return <li key={i}><span>{m && <small>{m[1]}</small>}<code>{m ? m[2] : l}</code></span><CopyButton small wait={wait} text={m ? m[2]! : l} name={m ? `Copy ${m[1]}` : `Copy line ${i + 1}`} /></li>; })}</ul>
-      {lines.length > 1 && <div className="tk-act"><CopyButton text={text} main wait={wait} label={`Copy all ${lines.length}`} /></div>}</div>
+    <div className="tk-report"><ul className="tk-many tk-named">{lines.slice(0, 300).map((l, i) => { const m = /^([A-Za-z][^:]{0,30}?)(?::\s+|\s{2,})(\S.*)$/.exec(l); return <li key={i}><span>{m && <small>{m[1]}</small>}<code>{m ? m[2] : l}</code></span>{lines.length > 1 && <CopyButton small wait={wait} text={m ? m[2]! : l} name={m ? `Copy ${m[1]}` : `Copy line ${i + 1}`} />}</li>; })}</ul>
+      <div className="tk-act"><CopyButton text={lines.length > 1 ? text : lines[0]?.replace(/^[A-Za-z][^:]{0,30}?(?::\s+|\s{2,})(?=\S)/, "") ?? text} main wait={wait} label={lines.length > 1 ? `Copy all ${lines.length}` : "Copy"} /></div></div>
   );
 }
 

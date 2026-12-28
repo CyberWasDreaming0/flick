@@ -110,7 +110,7 @@ export const pdfUi: UiFile = {
     },
   },
   "pdf-duplicate-pages": {
-    layout: "file", action: "Copy these pages", working: "Copying pages",
+    layout: "file", action: "Duplicate pages", working: "Copying pages",
     input: { label: "Drop the PDF with pages to repeat" }, picker: { kind: "pages", key: "pages" },
     empty: "The same PDF with extra copies of the pages you pick.", next: ["pdf-reorder-pages", "pdf-delete-pages"],
     description: "Repeat chosen pages in a PDF, right after the original or at the end.",

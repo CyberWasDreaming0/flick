@@ -1,5 +1,5 @@
 # STATE: Flick
-Updated: 2026-12-28 (T-42, tool pages pilot; not merged, waiting for the owner's OK).
+Updated: 2026-12-28 (T-42, tool pages for all 636 tools; on `feat/tools-ux`, not merged).
 
 ## Read order (new agent: do this first)
 1. This file  2. `docs/SPEC.md`  3. `docs/DESIGN.md` (frontend only)  4. only the code the ticket touches
@@ -60,7 +60,7 @@ Updated: 2026-12-28 (T-42, tool pages pilot; not merged, waiting for the owner's
 | T-39 | Audit: 368 text and data tools run on odd input, file/PDF/media code read, SEO copy for 16 tools, wheel and UI review | all | done | T-38 | main |
 | T-40 | Feedback form to a private Discord channel (`docs/FEEDBACK.md`) | web, desktop | done in code; one real message delivered from a Mac; the deployed site and the desktop app UNVERIFIED | – | main |
 | T-41 | Background remover on BiRefNet with a download choice of Quick, Better edges and Finest edges, fallbacks, second look, clean edge colour | web, desktop | done in code; checked in one Chromium browser on an M4 Mac with and without its graphics card; Safari, Firefox, Windows, phones and the desktop app UNVERIFIED | – | main |
-| T-42 | Tool pages by kind of tool: schema, layouts, 8 pilot tools, feedback, search copy (`docs/TOOLS_UX.md`) | fe+be | pilot done; 628 tools to go after the owner's OK | – | feat/tools-ux |
+| T-42 | Tool pages by kind of tool: 623 tools on nine layouts, the 13 editors reviewed, feedback, search copy (`docs/TOOLS_UX.md`, review in `docs/TOOLS_UX_REVIEW.md`) | fe+be | done in code; checked in Chromium only; Safari, Firefox, the desktop app and real phones UNVERIFIED | – | feat/tools-ux |
 
 Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are parallel-safe with T-02 (disjoint folders).
 
@@ -87,6 +87,9 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 
 - 2026-12-23: System moves live in `apps/web/src/lib/system-wheel.ts` (what the wheel shows) and `apps/desktop/src-tauri/src/system.rs` (what the computer does). The host's `system_moves` list decides what appears, so an unsupported move is hidden, never greyed out. `system-wheel.test.ts` fails if the two lists drift or if a listed capability is on no wheel.
 - 2026-12-23: Mac-only work that needs AppKit, Vision, Speech or Translation is in a small Swift helper, `flick-native` (`src-tauri/helper/main.swift`), compiled by `build.rs` and shipped as a sidecar. No new model downloads or services; the network speed test uses macOS `networkQuality` and says so first.
+- 2026-12-28: One page per kind of tool. `ToolDefinition.ui`, `OptionField.ui` and `ToolOutput.view` describe it; `packages/tools/src/ui` holds one entry per tool. Option keys and defaults never change there, so presets, workflows and saved links keep working. The old general page is deleted.
+- 2026-12-28: Background Remover asks before a large download. The choice shows sizes, starts on the small model, and is remembered. Coffee has one fixed row in the sidebar and never opens by itself (owner's wish).
+- 2026-12-28: Web pages that a tool writes are previewed in a sandboxed frame with a content policy, so a preview cannot fetch anything.
 
 ## Open questions
 - Final product name and domain (owner).
