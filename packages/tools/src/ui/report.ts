@@ -27,10 +27,25 @@ function block(ls: string[]): Block {
     const n = Math.max(...cs.map((c) => c.length));
     if (cs.every((c) => c.length === n)) { const head = !/\d/.test(cs[0]!.join("")) && cs.slice(1).some((r) => /\d/.test(r.join(""))); return head ? { kind: "table", head: cs[0], rows: cs.slice(1) } : { kind: "table", rows: cs }; }
   }
+  // A heading row over figures, where some rows carry a remark after them.
+  const cols = cs[0]!.length; if (cols >= 3 && ls.length > 2 && !/\d/.test(cs[0]!.join("")) && cs.slice(1).every((c) => c.length >= cols && /\d/.test(c[1]!))) return { kind: "table", head: [...cs[0]!, ""], rows: cs.slice(1).map((c) => [...c.slice(0, cols), c.slice(cols).join(" ")]) };
   const byColon = every(ls, colon); if (byColon) return { kind: "rows", rows: byColon };
   const spaced = every(ls, (l) => { const c = cells(l); return c.length >= 2 && c[0]!.length <= 48 ? ([c[0]!, c.slice(1).join("  ")] as [string, string]) : colon(l); }); if (spaced) return { kind: "rows", rows: spaced };
   const eq = every(ls, equals); if (eq) return { kind: "rows", rows: eq };
   return { kind: "lines", lines: ls.map((l) => l.trimEnd()) };
+}
+
+/** Columns lined up with spaces, where a long label leaves only one space, or a sentence follows the figures. Null when nothing lines up. */
+function aligned(ls: string[]): Block[] | null {
+  const at = (l: string) => { const m = /^(\s*\S.*?) {2,}(?=\S)/.exec(l); return m ? m[0].length : -1; }, starts = ls.map(at), count = new Map<number, number>(); for (const c of starts) if (c > 0) count.set(c, (count.get(c) ?? 0) + 1);
+  const [col, n] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [0, 0]; if (n < 2) return null;
+  const out: Block[] = [];
+  for (const [i, l] of ls.entries()) {
+    const fits = starts[i] === col || (starts[i] === -1 && l[col - 1] === " " && !!l[col] && l[col] !== " " && !/[.!?]$/.test(l.trim())), last = out.at(-1);
+    if (fits) { const row: [string, string] = [l.slice(0, col).trim().replace(/:$/, ""), l.slice(col).trim()]; if (last?.kind === "rows") last.rows.push(row); else out.push({ kind: "rows", rows: [row] }); }
+    else if (last?.kind === "lines") last.lines.push(l.trimEnd()); else out.push({ kind: "lines", lines: [l.trimEnd()] });
+  }
+  return out;
 }
 
 export function readReport(text: string): Block[] {
@@ -48,7 +63,8 @@ export function readReport(text: string): Block[] {
     // "Next 5 runs:" over lines at the same depth.
     for (const x of parts) {
       if (x.title === undefined && x.ls.length > 1 && /:$/.test(x.ls[0]!.trim()) && !MARK.test(x.ls[0]!)) { x.title = x.ls[0]!.trim().slice(0, -1); x.ls = x.ls.slice(1); }
-      out.push({ ...(x.title !== undefined ? { title: x.title } : {}), ...block(x.ls) });
+      const one = block(x.ls), many = one.kind === "lines" && x.ls.length > 2 ? aligned(x.ls) ?? [one] : [one];
+      many.forEach((b, i) => out.push({ ...(x.title !== undefined && !i ? { title: x.title } : {}), ...b }));
     }
   }
   return out;
@@ -63,6 +79,7 @@ export function leadOf(blocks: Block[], key?: string): { lead: Lead | null; rest
   const b = blocks[at]; if (!b) return { lead: null, rest: blocks };
   const without = (n: Block | null) => [...blocks.slice(0, at), ...(n ? [n] : []), ...blocks.slice(at + 1)];
   if (b.kind === "rows" && !b.title) { const [label, value] = b.rows[row]!; if (value.length > 90) return { lead: null, rest: blocks }; const rows = b.rows.filter((_, i) => i !== row); return { lead: { label, value }, rest: without(rows.length ? { ...b, rows } : null) }; }
+  if (b.kind === "lines" && b.title && !key && b.title.length <= 40 && b.lines[0]!.trim().length <= 60) { const [first, ...lines] = b.lines; return { lead: { label: b.title, value: first!.trim() }, rest: without(lines.length ? { kind: "lines", lines } : null) }; }
   if (b.kind === "lines" && !b.title && b.lines[0]!.length <= 160) {
     const [first, ...lines] = b.lines, t = first!.trim();
     const tone = /^(valid|identical|no (missing|repeated|duplicate|problems)|very easy)\b/i.test(t) ? "good" : /^(invalid|not valid)\b/i.test(t) ? "bad" : undefined;

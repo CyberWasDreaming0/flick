@@ -19,7 +19,7 @@ export const LANDINGS_A: LandingCopy[] = [
     h1: "PDF to PNG converter",
     intro: "Export the pages of a PDF as lossless PNG images, which keep text and line art crisp. PNG is already selected, and the scale setting controls the size. It runs on your device with no upload.",
     steps: ["Add the PDF.", "Keep PNG as the output format.", "Set the scale. Higher numbers give a larger image.", "Run it and download the PNGs, or all of them as a ZIP."],
-    faq: [["Why choose PNG over JPG?", "PNG is lossless, so text, charts and screenshots stay sharp. Files are usually larger than JPG."], ["How do I get a higher resolution?", "Increase the scale value before you run the conversion."], ["Is my PDF uploaded?", "No."]],
+    faq: [["Why choose PNG over JPG?", "PNG is lossless, so text, charts and screenshots stay sharp. Files are usually larger than JPG."], ["How do I get a higher resolution?", "Increase the scale value before you convert."], ["Is my PDF uploaded?", "No."]],
     related: ["pdf-to-images", "image-converter", "image-compressor", "pdf-to-text"],
   },
   {

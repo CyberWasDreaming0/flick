@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { liteRegistry as registry } from "@flick/tools/src/lite";
 import { HUBS, LANDINGS } from "./landings";
-import { NEWER, TOOL_SEO } from "./tools";
+import { TOOL_SEO } from "./tools";
 import { appLd, faqLd, howToLd } from "./jsonld";
 import { STUDIO_IDS } from "./pages";
 import { POPULAR, allRoutes, relatedLink, sitemapRoutes, toolCanonicalPath } from "./site";
@@ -22,8 +22,8 @@ describe("seo data", () => {
   it("has complete copy", () => {
     for (const p of pages) { expect(p.steps.length).toBeGreaterThanOrEqual(3); expect(p.steps.length).toBeLessThanOrEqual(5); expect(p.faq.length).toBeGreaterThanOrEqual(3); expect(p.faq.length).toBeLessThanOrEqual(5); expect(p.intro.length).toBeGreaterThan(80); }
   });
-  it("steps name what is on the page, not a Run button that is no longer there", () => {
-    const old: string[] = []; for (const id of Object.keys(NEWER)) for (const st of TOOL_SEO[id]!.steps) if (/\b(press|click|hit|then|and)?\s*run (the tool|it|the converter|the conversion)\b|press run\b/i.test(st)) old.push(`${id}: ${st}`); expect(old).toEqual([]);
+  it("never sends anyone to a Run button, which no page has", () => {
+    const old: string[] = []; for (const p of pages) for (const st of [p.intro, ...p.steps, ...p.faq.flat()]) if (/\b(press|click|hit) \W?run\b|\brun (the tool|the converter|the conversion|it (and|again|with|once|on))\b|^run it\b/i.test(st)) old.push(`${p.title}: ${st}`); expect(old).toEqual([]);
   });
   it("references only real tools or landing pages", () => {
     for (const p of pages) for (const id of p.related) expect(relatedLink(id), `${p.title}: ${id}`).toBeTruthy();

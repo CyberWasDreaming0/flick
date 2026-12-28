@@ -137,11 +137,13 @@ export function CodePanel({ text, label = "Output", download, diff }: { text: st
 }
 
 function parseCsv(t: string, max = 12) {
+  // Whichever separator the first line uses most, so tab, semicolon and pipe tables read as tables too.
+  const first = t.slice(0, 4000).split("\n")[0]!.replace(/"[^"]*"/g, ""), sep = [",", "\t", ";", "|"].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
   const rows: string[][] = []; let row: string[] = [], cell = "", q = false;
   for (let i = 0; i < t.length && rows.length <= max; i++) {
     const c = t[i]!;
     if (q) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
-    else if (c === '"') q = true; else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(cell); cell = ""; }
     else if (c === "\n") { row.push(cell.replace(/\r$/, "")); rows.push(row); row = []; cell = ""; } else cell += c;
   }
   if (rows.length <= max && (cell || row.length)) { row.push(cell); rows.push(row); }

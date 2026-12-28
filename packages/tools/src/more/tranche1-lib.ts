@@ -176,8 +176,7 @@ export function generateCode(json: string, lang: Lang, opt: GenOptions): string 
     if (topIsList) out.push(`// The JSON is a list: decode [${nameFor(root, nameOf)}].self.`);
   } else {
     const mode = opt.kotlin ?? "kotlinx";
-    const imp = mode === "kotlinx" ? `import kotlinx.serialization.SerialName\nimport kotlinx.serialization.Serializable${hasAny ? "\nimport kotlinx.serialization.json.JsonElement" : ""}` : mode === "gson" ? `import com.google.gson.annotations.SerializedName` : "";
-    if (imp) out.push(imp + "\n");
+    const at = out.length;
     for (const d of decls) {
       const used = new Set<string>();
       const rows = d.fields.map((f) => {
@@ -187,6 +186,9 @@ export function generateCode(json: string, lang: Lang, opt: GenOptions): string 
       });
       out.push(`${mode === "kotlinx" ? "@Serializable\n" : ""}${rows.length ? `data class ${d.name}(\n${rows.join(",\n")}\n)` : `class ${d.name}`}`);
     }
+    const hasAny = out.some((x) => x.includes(": JsonElement") || x.includes("<JsonElement"));
+    const imp = mode === "kotlinx" ? `import kotlinx.serialization.SerialName\nimport kotlinx.serialization.Serializable${hasAny ? "\nimport kotlinx.serialization.json.JsonElement" : ""}` : mode === "gson" ? `${hasAny ? "import com.google.gson.JsonElement\n" : ""}import com.google.gson.annotations.SerializedName` : "";
+    if (imp) out.splice(at, 0, imp + "\n");
     if (topIsList) out.push(`// The JSON is a list: decode List<${nameFor(root, nameOf)}>.`);
   }
   return out.join("\n\n") + "\n";

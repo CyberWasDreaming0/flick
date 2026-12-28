@@ -4,11 +4,11 @@ import type { FileInput, Options, ToolDefinition, ToolOutput } from "@flick/core
 import { useApp } from "../app";
 import { readFiles, takePending } from "@/lib/files";
 import { isCancel, runTool, type Run } from "@/lib/runner";
-import { pageExample } from "@/lib/example-art";
+import { makeStandIn, pageExample, standIn } from "@/lib/example-art";
 import { pushRecent } from "@/lib/store";
 import { RAN_EVENT } from "@/lib/support";
 
-const textual = (n: string, ty: string) => ty.startsWith("text/") || /json|csv|xml|yaml/.test(ty) || /\.(txt|md|json|csv|tsv|yml|yaml|xml|html|css|js|ts|log|svg)$/i.test(n);
+const textual = (n: string, ty: string) => ty.startsWith("text/") || /json|csv|xml|yaml/.test(ty) || /\.(txt|md|json|csv|tsv|yml|yaml|xml|html|css|js|ts|log|svg|srt|vtt|sbv|ass|ini|toml|env|sql|tex|ics|vcf)$/i.test(n);
 /** A run this quick is repeated by itself when an option changes, so nobody has to press the button again. */
 const QUICK_MS = 1500, LIVE_MS = 140, DRAW_MS = 450;
 export interface RunError { message: string; /** The tool explained itself. Anything else is a fault of ours. */ known: boolean }
@@ -74,12 +74,19 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto, canRun, sample, text, files, opts, shown, at, eachOne, execute, reset, live]);
 
+  const textRef = useRef(text); textRef.current = text;
   const setText = (t: string) => { setTouched(true); setTextState(t); if (!t) setNote(null); };
   /** On these pages a file is shown as a file, even when it could be read as text. */
   const keepsFiles = ui.layout === "file" || ui.layout === "visual";
   const addFiles = useCallback(async (list: File[]) => {
     // Reading comes first, so a wrong type never costs the files that are already there.
     const { files: fs, rejected } = await readFiles(list, tool), notes = [...rejected], one = fs[0]; if (!one) { setNote(notes.length ? `${notes.join(". ")}.` : null); return; }
+    // Pages that compare two texts keep them in one box with a separator line: a second file goes under the first.
+    const cut = /\n(---|===)\n/.exec(ui.input?.placeholder ?? "")?.[1], two = cut && takesText && !keepsFiles && fs.every((f) => textual(f.name, f.type)) ? fs.slice(0, 2) : [];
+    if (two.length === 2 || (two.length && textRef.current.trim() && !textRef.current.includes(`\n${cut}\n`))) {
+      const all = await Promise.all(two.map(async (f) => (f.blob ? await f.blob.slice(0, 5_000_000).text() : new TextDecoder().decode(f.bytes.slice(0, 5_000_000)))));
+      setNote(notes.length ? `${notes.join(". ")}.` : null); setTextState([...(all.length < 2 ? [textRef.current] : []), ...all].map((x) => x.trimEnd()).join(`\n${cut}\n`)); return;
+    }
     if (takesText && (!takesFiles || (textual(one.name, one.type) && !keepsFiles))) {
       if (one.size > 5_000_000) notes.push(`${one.name} is large, so only its first 5 MB was loaded`);
       setNote(notes.length ? `${notes.join(". ")}.` : null); setTextState(one.blob ? await one.blob.slice(0, 5_000_000).text() : new TextDecoder().decode(one.bytes.slice(0, 5_000_000))); return;
@@ -89,28 +96,32 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
     const room = max === 1 ? 1 : max - filesRef.current.length; if (good.length > room) notes.push(max === 1 ? `One file at a time, so only ${good[0]!.name} was added` : `Up to ${max} files at a time, so ${good.length - room} ${good.length - room === 1 ? "was" : "were"} left out`);
     setNote(notes.length ? `${notes.join(". ")}.` : null); if (!good.length) return;
     setErr(null); setFiles((cur) => (max === 1 ? good.slice(0, 1) : [...cur, ...good].slice(0, max)));
-  }, [takesText, takesFiles, keepsFiles, tool, max]);
+  }, [takesText, takesFiles, keepsFiles, tool, max, ui]);
 
   const removeFile = (i: number) => { setNote(null); setErr(null); const n = files.filter((_, j) => j !== i); if (n.length < min) reset(); setFiles(n); };
   const moveFile = (from: number, to: number) => { if (from === to || to < 0 || to >= files.length) return; setFiles((cur) => { const n = [...cur], [m] = n.splice(from, 1); n.splice(to, 0, m!); return n; }); };
   /** Back to an empty page, with the settings kept. */
   const again = () => { reset(); setNote(null); setFiles([]); setTextState(""); setRanWith(null); };
-  const setOpt = (k: string, v: string | number | boolean) => { setTouched(true); setOpts((o) => ({ ...o, [k]: v })); };
+  const setOpt = (k: string, v: string | number | boolean) => { setTouched(true); const by = tool.options.find((f) => f.key === k)?.ui?.converts; setOpts((o) => {
+    const next = { ...o, [k]: v }; for (const [key, per] of Object.entries(by ?? {})) { const from = per[String(o[k])], to = per[String(v)], n = Number(o[key]); if (from && to && n) next[key] = Math.round((n * to / from) * 10) / 10; } return next; }); };
 
   const tryExample = async () => {
-    const ex = tool.example; if (!ex) return; setNote(null);
+    const ex = tool.example ?? (standIn(tool) ? {} : null); if (!ex) return; setNote(null);
     try {
-      const list = ex.file && takesFiles ? await Promise.all([ex.file].flat().map(pageExample)) : null;
+      const list = !tool.example ? await makeStandIn(tool) : ex.file && takesFiles ? await Promise.all([ex.file].flat().map((k, i) => pageExample(k, i))) : null;
       if (ex.options || ui.start) { setTouched(true); setOpts((o) => ({ ...o, ...(ui.layout === "document" ? shown : ex.options) })); }
       if (ex.text !== undefined && takesText) { setTouched(true); setTextState(ex.text); }
-      if (list) { reset(); const fs = list.slice(0, max).map((f, i) => (list.length > 1 ? { ...f, name: f.name.replace(/(\.\w+)$/, ` ${i + 1}$1`) } : f)); setFiles(fs); }
+      if (list) { reset(); const fs = list.slice(0, max).map((f, i) => (list.length > 1 && list[0]!.name === list[1]!.name ? { ...f, name: f.name.replace(/(\.\w+)$/, ` ${i + 1}$1`) } : f)); setFiles(fs); }
     } catch (e) { toast(`Could not load the example: ${(e as Error).message}`); }
   };
 
   /** Everything at once, for a download, without touching what is on screen. */
   const runAll = async () => { setRunning(true); setProg(0); const r = (run.current = runTool(tool.id, inputOf(text, files), cleaned(opts), (p, m) => { setProg(p); setProgMsg(m ?? ""); })); try { return await r.promise; } catch (e) { if (!isCancel(e)) setErr({ message: (e as Error).message, known: (e as Error).name === "ToolError" }); return null; } finally { setRunning(false); } };
   const go = () => { if (canRun && !running) void execute(sample ? (tool.example?.text ?? text) : text, files, sample ? { ...opts, ...shown } : opts, sample, eachOne ? at : null); };
+  /** Tools that shuffle or invent: the same settings, another result. */
+  const reroll = tool.options.some((f) => f.key === "seed") ? () => { if (String(opts.seed ?? "").trim()) setOpt("seed", typeof opts.seed === "number" ? Math.floor(Math.random() * 1e6) : String(Math.floor(Math.random() * 1e6))); else go(); } : null;
   const goRef = useRef(go); goRef.current = go;
+  const ticks = !!ui.every && !!out && !err; useEffect(() => { if (!ticks) return; const h = setInterval(() => { if (!document.hidden) goRef.current(); }, ui.every! * 1000); return () => clearInterval(h); }, [ticks, ui.every]);
   const addRef = useRef(addFiles); addRef.current = addFiles;
 
   useEffect(() => {
@@ -136,12 +147,13 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("dragenter", enter); window.removeEventListener("dragleave", leave); window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); window.removeEventListener("paste", paste); };
   }, [takesFiles, takesText]);
 
-  return { tool, ui, cur: at, setCur, eachOne, runAll, text, setText, files, addFiles, removeFile, moveFile, opts, setOpt, out, err, note, setNote, running, prog, progMsg, stale, behind, sample, sampleShown: !!ranWith?.sample, missing, touched, min, max, takesText, takesFiles, live, canRun, go, cancel: () => run.current?.cancel(), again, tryExample, pageOver };
+  return { tool, ui, cur: at, setCur, eachOne, runAll, text, setText, files, addFiles, removeFile, moveFile, opts, setOpt, out, err, note, setNote, running, prog, progMsg, stale, behind, sample, sampleShown: !!ranWith?.sample, missing, touched, min, max, takesText, takesFiles, live, canRun, go, reroll, cancel: () => run.current?.cancel(), again, tryExample, pageOver };
 }
 export type Session = ReturnType<typeof useToolSession>;
 
 const NAMES: Record<string, string> = { "image/jpeg": "JPG", "image/svg+xml": "SVG", "image/x-icon": "ICO", "application/pdf": "PDF", "application/json": "JSON", "text/csv": "CSV", "application/zip": "ZIP" };
-export const typeList = (t: ToolDefinition) => (t.accepts.mime ?? []).map((m) => (m === "*/*" ? "any file" : m.endsWith("/") || m.endsWith("/*") ? `${m.split("/")[0]} files` : (NAMES[m] ?? m.split("/")[1]!.replace(/^x-/, "").toUpperCase())));
+const OFFICE: [string, string][] = [["wordprocessing", "DOCX"], ["presentation", "PPTX"], ["spreadsheetml", "XLSX"], ["ms-excel", "XLS"], ["msword", "DOC"], ["ms-powerpoint", "PPT"], ["octet-stream", ""]];
+export const typeList = (t: ToolDefinition) => [...new Set((t.accepts.mime ?? []).map((m) => (m === "*/*" ? "any file" : m.endsWith("/") || m.endsWith("/*") ? `${m.split("/")[0]} files` : (NAMES[m] ?? OFFICE.find(([k]) => m.includes(k))?.[1] ?? m.split("/")[1]!.replace(/^x-/, "").toUpperCase()))))].filter(Boolean);
 const typeNames = (t: ToolDefinition) => { const n = typeList(t); return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n[0] ?? "files"; };
 const listNames = (n: string[]) => (n.length > 2 ? `${n[0]}, ${n[1]} and ${n.length - 2} more` : n.join(" and "));
 /** Only a type we are sure is wrong is refused here; a file with no type goes to the tool, which looks at its first bytes. */

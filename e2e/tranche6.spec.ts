@@ -1,6 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
-import { readFileSync } from "node:fs";
+import * as tool from "./tool";
 
 const test = base.extend({
   page: async ({ page }, use) => {
@@ -9,12 +9,9 @@ const test = base.extend({
     await use(page);
   },
 });
-const run = (page: Page) => page.getByRole("button", { name: /^(Run|Run again|Generate)$/ }).click();
-async function save(page: Page, index = 0) {
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).nth(index).click()]);
-  return { name: dl.suggestedFilename(), bytes: new Uint8Array(readFileSync((await dl.path())!)) };
-}
-const example = async (page: Page, id: string) => { await page.goto(`/tools/${id}/`); await page.getByRole("button", { name: "Try an example" }).click(); await run(page); };
+const run = (page: Page) => tool.done(page);
+const save = async (page: Page, index = 0) => (await tool.save(page))[index]!;
+const example = async (page: Page, id: string) => { await page.goto(`/tools/${id}/`); await page.getByRole("button", { name: /Try an example|Fill the form with this sample/ }).click(); await run(page); };
 
 test("Offer Letter makes a one-page PDF from the example", async ({ page }) => {
   await example(page, "offer-letter-generator");
@@ -35,11 +32,10 @@ test("File Splitter cuts a file into parts the joiner rebuilds", async ({ page }
   await page.goto("/tools/file-splitter/");
   const data = Buffer.alloc(1000, 7);
   await page.locator('input[type="file"]').last().setInputFiles([{ name: "big.bin", mimeType: "application/octet-stream", buffer: data }]);
-  await page.getByLabel("Part size").fill("0.4"); await page.getByLabel("Unit").selectOption("kb");
+  await tool.set(page, { unit: "kb", size: 0.4 });
   await run(page);
   await expect(page.getByText(/cut into 3 parts/)).toBeVisible();
-  const parts = [] as { name: string; bytes: Uint8Array }[];
-  for (let i = 0; i < 3; i++) parts.push(await save(page, i));
+  const parts = await tool.save(page);
   expect(parts.map((p) => p.name)).toEqual(["big.bin.001", "big.bin.002", "big.bin.003"]);
   await page.goto("/tools/file-joiner/");
   await page.locator('input[type="file"]').last().setInputFiles(parts.reverse().map((p) => ({ name: p.name, mimeType: "application/octet-stream", buffer: Buffer.from(p.bytes) })));

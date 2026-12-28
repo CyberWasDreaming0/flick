@@ -13,7 +13,7 @@ export const LAYOUT_PLAN: Record<Layout, string> = {
     remove-silence-audio stereo-mono-converter audio-to-wav audio-joiner video-frame-extractor video-thumbnails video-to-gif compress-video remove-audio-from-video
     image-sequence-to-gif change-video-speed video-converter video-to-size video-sound-cleaner video-joiner pdf-unlock pdf-protect pdf-repair compress-image-to-kb
     pdf-split-by-size pdf-split-at-word pdf-remove-blank-pages excel-to-csv pdf-compress-to-size pdf-auto-redact-pii file-splitter file-joiner csv-join pdf-invert-colours
-    pdf-to-grayscale document-to-text document-summarizer pdf-to-word office-to-pdf zip-with-password`,
+    pdf-to-grayscale document-to-text document-summarizer pdf-to-word office-to-pdf zip-with-password file-size-analyzer hex-viewer`,
   visual: `
     pdf-rotate pdf-reorder-pages image-background image-resizer image-cropper image-rotate-flip photo-editor screenshot-studio blur-redact-image pixelate-region
     image-splitter image-combiner contact-sheet image-watermark image-film-filters image-effects grayscale-image sepia-filter invert-colors duotone-effect posterize-image
@@ -45,7 +45,7 @@ export const LAYOUT_PLAN: Record<Layout, string> = {
     text-repeater subtitle-converter subtitle-resync json-to-go json-to-python json-to-swift json-to-kotlin csv-to-excel env-file-formatter svg-to-jsx text-summarizer
     csv-transpose csv-unpivot xml-to-json json-to-xml csv-group-by hmac-generator remove-accents csv-to-markdown-table add-prefix-suffix-to-lines lines-to-comma-list`,
   calculator: `
-    timestamp-converter unit-converter number-base-converter color-converter aspect-ratio-calculator statistics-calculator standard-deviation-calculator percentile-calculator
+    amount-in-words-cheque-writer timestamp-converter unit-converter number-base-converter color-converter aspect-ratio-calculator statistics-calculator standard-deviation-calculator percentile-calculator
     cron-expression-helper semver-calculator chmod-calculator subnet-cidr-calculator subnet-splitter ip-range-to-cidr ipv6-calculator ip-address-converter color-picker
     type-scale-generator spacing-scale-generator css-clamp-generator responsive-font-calculator px-rem-em-converter viewport-unit-calculator pixel-grid-calculator
     golden-ratio-calculator dpi-print-size profit-margin-calculator markup-calculator break-even-calculator revenue-calculator commission-calculator hourly-annual-salary
@@ -67,7 +67,7 @@ export const LAYOUT_PLAN: Record<Layout, string> = {
     audio-tone-generator white-pink-brown-noise audio-frequency-sweep binaural-beats-generator dtmf-tone-generator metronome-click-track`,
   document: `
     gitignore-generator conventional-commit-builder receipt-generator quote-generator simple-bill-generator expense-report-generator packing-slip-generator
-    timesheet-to-invoice purchase-order-generator proforma-invoice-generator credit-note-generator amount-in-words-cheque-writer open-graph-generator meta-tag-generator
+    timesheet-to-invoice purchase-order-generator proforma-invoice-generator credit-note-generator open-graph-generator meta-tag-generator
     robots-txt-generator csp-builder offer-letter-generator experience-letter-generator link-in-bio-page-generator rent-receipt-generator pos-bill-generator
     salary-slip-generator`,
   check: `
@@ -76,7 +76,7 @@ export const LAYOUT_PLAN: Record<Layout, string> = {
     pdf-color-space-inspector pdf-word-counter csv-analyzer duplicate-row-finder missing-value-analyzer json-validator json-diff csv-validator xml-validator
     user-agent-inspector browser-info unicode-character-inspector url-parser semver-parser github-url-parser text-analyzer character-counter reading-time-calculator
     duplicate-word-finder repeated-phrase-finder sentence-counter paragraph-counter line-counter markdown-diff contrast-checker svg-inspector archive-browser
-    file-size-analyzer duplicate-file-finder file-compare folder-overview hex-viewer prime-number-checker social-character-counter exif-viewer token-inspector audio-inspector
+    duplicate-file-finder file-compare folder-overview prime-number-checker social-character-counter exif-viewer token-inspector audio-inspector
     video-metadata pan-validator gstin-validator luhn-checker privacy-risk-scanner password-strength-checker leap-year-checker find-duplicate-images csv-compare
     readability-score pdf-redaction-checker aadhaar-validator iban-validator isbn-validator word-frequency-counter palindrome-checker`,
   lookup: `

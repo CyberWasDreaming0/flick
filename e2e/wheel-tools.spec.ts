@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { unzipSync } from "../packages/tools/node_modules/fflate";
+import * as tool from "./tool";
 
 /** The tools and small editors the wheel opens, each run with a real file. */
 const test = base.extend({
@@ -27,13 +28,9 @@ test.beforeAll(async ({ browser }) => {
 });
 interface F { name: string; mimeType: string; buffer: Buffer }
 const mp = (name: string, buffer: Buffer, mimeType: string): F => ({ name, buffer, mimeType });
-async function run(page: Page, id: string, files: F | F[], opts: Record<string, string> = {}) {
-  await page.goto(`/tools/${id}/`); await page.locator('input[type="file"]').last().setInputFiles(files);
-  for (const [k, v] of Object.entries(opts)) { const f = page.locator(`#opt-${k}`); if (await f.evaluate((e) => e.tagName === "SELECT")) await f.selectOption(v); else await f.fill(v); }
-  await page.getByRole("button", { name: /^Run$/ }).click(); await expect(page.locator(".result")).toBeVisible({ timeout: 25_000 }); await expect(page.locator(".notice.err")).toHaveCount(0);
-}
+const run = tool.run;
 async function saved(page: Page, press: () => Promise<unknown>) { const [d] = await Promise.all([page.waitForEvent("download", { timeout: 25_000 }), press()]); return { name: d.suggestedFilename(), bytes: readFileSync((await d.path())!) }; }
-const first = (page: Page) => saved(page, () => page.locator(".result .filerow").first().getByRole("button", { name: "Save" }).click());
+const first = async (page: Page) => (await tool.save(page))[0]!;
 /** Length, size and streams, read by ffprobe where it is installed. */
 function probe(b: Buffer, ext: string): { format: { duration?: string }; streams: { codec_type: string; width?: number; height?: number }[] } | null { const f = join(mkdtempSync(join(tmpdir(), "flick-")), `x.${ext}`); writeFileSync(f, b); try { return JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_format", "-show_streams", "-of", "json", f]).toString()); } catch (e) { if ((e as { code?: string }).code === "ENOENT") return null; throw e; } }
 const calm = async (page: Page) => { await page.evaluate(async () => { await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))); });   // axe would measure a fade half way
@@ -44,7 +41,7 @@ test("merge videos joins clips of different shapes", async ({ page }) => {
   await run(page, "video-joiner", [mp("a.webm", clip, "video/webm"), mp("b.webm", wide, "video/webm")]); const r = await first(page), p = probe(r.bytes, r.name.split(".").pop()!); expect(r.name).toMatch(/^a-merged\./);
   if (p) { const v = p.streams.find((s) => s.codec_type === "video")!; expect([v.width, v.height]).toEqual([320, 180]); expect(p.streams.some((s) => s.codec_type === "audio")).toBe(true); }
 });
-test("fit video under a size leaves a small one alone", async ({ page }) => { await run(page, "video-to-size", mp("a.webm", clip, "video/webm"), { mb: "25" }); await expect(page.locator(".result")).toContainText("nothing was changed"); });
+test("fit video under a size leaves a small one alone", async ({ page }) => { await run(page, "video-to-size", mp("a.webm", clip, "video/webm"), { mb: "25" }); await expect(page.locator(".tk")).toContainText("nothing was changed"); });
 test("fit video under a size really shrinks a big one", async ({ page }) => {
   test.setTimeout(60_000); await page.goto("/tools/video-to-size/");
   // 4 s of noise at a high bitrate is over the 1 MB minimum.

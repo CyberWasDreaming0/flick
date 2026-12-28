@@ -27,4 +27,7 @@ describe("reading a text answer back", () => {
     }
     expect(seen).toBeGreaterThan(120);
   }, 60_000);
+  it("reads figures lined up in columns, with a long label and a closing sentence", () => {
+    const b = readReport("Resting burn (BMR)       1780 kcal/day\nLose about 0.5 kg (1 lb) 1948 kcal/day\nMaintenance              2448 kcal/day\nThis is an estimate."); expect(b.map((x) => x.kind)).toEqual(["rows", "lines"]); expect((b[0] as { rows: string[][] }).rows[1]).toEqual(["Lose about 0.5 kg (1 lb)", "1948 kcal/day"]);
+  });
 });

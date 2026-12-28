@@ -79,13 +79,20 @@ export function FileResult({ s }: { s: Session }) {
 }
 
 /** Text out, with Copy always in the same place. */
+/** What a tool counted or warns about, which is not part of the text you copy. */
+export function Facts({ meta }: { meta?: ToolOutput["meta"] }) {
+  const all = Object.entries(meta ?? {}).filter(([k, v]) => k !== "swatches" && typeof v !== "boolean" && String(v).trim()), say = all.filter(([k]) => /^(warnings?|notes?|skipped)$/.test(k) && Number.isNaN(Number(all.find(([x]) => x === k)![1]))), rest = all.filter((x) => !say.includes(x) && !/^(warnings|functions)$/.test(x[0]) && String(x[1]).length < 60);
+  return <>{say.map(([k, v]) => <p key={k} className="tk-tone" data-tone={k.startsWith("warn") ? "warn" : undefined}><i aria-hidden="true" />{String(v)}</p>)}{rest.length > 0 && <p className="tk-facts">{rest.slice(0, 5).map(([k, v]) => <span key={k}>{k.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} <b>{typeof v === "number" ? v.toLocaleString("en-US") : String(v)}</b></span>)}</p>}</>;
+}
+
 export function TextOut({ out, download, wait, diff, plain, label }: { out: ToolOutput; download: string; wait?: boolean; /** Lines that start with + or - are coloured. */ diff?: boolean; /** No heading: it sits under a picture of the same thing. */ plain?: boolean; label?: string }) {
   const text = out.text ?? "", cut = text.length > 200_000, size = text.length.toLocaleString("en-US"), lines = text.split("\n").length;
   return (
     <>
       {!plain && <div className="tk-pane-top"><h2>Result</h2><span className="tk-size">{lines} {lines === 1 ? "line" : "lines"} · {size} characters</span></div>}
-      <pre className="tk-out" tabIndex={0} aria-label="Result text">{diff && /^[+~-] /m.test(text) ? text.slice(0, 200_000).split("\n").map((l, i) => <span key={i} className="pv-dl" data-k={l.startsWith("+ ") ? "add" : l.startsWith("- ") ? "del" : ""}>{l}{"\n"}</span>) : cut ? text.slice(0, 200_000) : text}</pre>
+      <pre className="tk-out" data-prose={!/^\s{2,}\S/m.test(text.slice(0, 20_000)) || lines < 4} tabIndex={0} aria-label="Result text">{diff && /^[+~-] /m.test(text) ? text.slice(0, 200_000).split("\n").map((l, i) => <span key={i} className="pv-dl" data-k={l.startsWith("+ ") ? "add" : l.startsWith("- ") ? "del" : ""}>{l}{"\n"}</span>) : cut ? text.slice(0, 200_000) : text}</pre>
       {cut && <p className="tk-note">Only the first part is shown here. Copy and Download give you all of it.</p>}
+      <Facts meta={out.meta} />
       <div className="tk-pane-act"><CopyButton text={text} main wait={wait} label={label} /><button type="button" className="btn btn-secondary" disabled={wait} onClick={() => void platform.saveFile(download, "text/plain", new TextEncoder().encode(text))}><PixelIcon name="download" size={18} />Download</button></div>
     </>
   );

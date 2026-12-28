@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const pages = ["/", "/home/", "/tools/", "/tools/json-formatter/", "/tools/pdf-merge/", "/tools/image-compressor/", "/c/images/", "/c/business/", "/workflows/", "/favorites/", "/settings/", "/download/", "/launcher/"];
+const pages = ["/", "/home/", "/tools/", "/tools/json-formatter/", "/tools/pdf-merge/", "/tools/image-compressor/", "/tools/emi-calculator/", "/tools/password-generator/", "/tools/receipt-generator/", "/tools/password-strength-checker/", "/tools/css-gradient-generator/", "/tools/http-status-codes/", "/tools/date-difference/", "/tools/screen-recorder/", "/tools/background-remover/", "/c/images/", "/c/business/", "/workflows/", "/favorites/", "/settings/", "/download/", "/launcher/"];
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`axe ${scheme}`, () => {
     test.use({ colorScheme: scheme });

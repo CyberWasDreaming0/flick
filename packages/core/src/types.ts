@@ -31,6 +31,8 @@ export interface RowColumn { label: string; placeholder?: string; numeric?: bool
 
 /** How an option is shown. Nothing here changes what the tool does, so workflows and the wheel can ignore it. */
 export interface FieldUi {
+  /** For a choice of units: the size of one unit of other fields under each choice. Switching rewrites those numbers, so 175 cm becomes 68.9 inches. */
+  converts?: Record<string, Record<string, number>>;
   /** One short sentence under the control. */
   help?: string;
   /** Shown inside the control: "%", "px", "px wide". */
@@ -44,7 +46,7 @@ export interface FieldUi {
   /** Show only while another option has one of these values. */
   showIf?: { key: string; is: (string | number | boolean)[] };
   /** Which control to use. Without it the kind decides: a select of up to four short choices becomes buttons. */
-  control?: "select" | "slider" | "stepper" | "money" | "percent" | "date" | "month" | "time" | "chip" | "rows" | "color" | "colors" | "details";
+  control?: "select" | "slider" | "stepper" | "money" | "percent" | "date" | "month" | "time" | "chip" | "rows" | "color" | "colors" | "secret" | "details";
   /** Slider reach when it is narrower than what may be typed, and what its two ends mean. */
   slider?: { min: number; max: number; step?: number; ends?: [string, string] };
   /** For control "rows": the columns of a "a | b | c" list. */
@@ -151,7 +153,7 @@ export interface ToolUi {
   /** Which line of a text answer is the answer: the start of its label. The first one is used otherwise. */
   key?: string;
   /** How to show text that comes out: laid out as a report, one copyable line each, as a table (CSV), or plain. Calculators and checks default to `report`. */
-  show?: "report" | "list" | "table" | "text";
+  show?: "report" | "list" | "table" | "text" | "page";
   /** Point at the thing instead of typing numbers. It fills in the named options, which stay available as boxes. */
   picker?: { kind: "box"; x: string; y: string; w: string; h: string; when?: { key: string; is: (string | number | boolean)[] } } | { kind: "boxes"; key: string } | { kind: "pages"; key: string } | { kind: "order"; key: string } | { kind: "trim"; start: string; end: string };
   /** What a CSS tool is shown on. */
@@ -159,6 +161,10 @@ export interface ToolUi {
   /** Two options that can be swapped with one press, such as "from" and "to". */
   swap?: [string, string];
   /** What will come out, shown before there is a result. */
+/** Whether the files can be put in order. Left out: yes when the tool needs two or more. */
+  order?: boolean;
+  /** Seconds between fresh answers, for tools whose answer depends on the time of day. */
+  every?: number;
   empty: string;
   /** Section order for documents. `open` sections start unfolded. */
   groups?: { name: string; open?: boolean }[];

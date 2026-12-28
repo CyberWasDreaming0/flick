@@ -1,5 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
+import * as tool from "./tool";
 
 /** goto() resolves only after React has hydrated, so keyboard shortcuts and handlers are live. */
 const test = base.extend({
@@ -205,11 +206,8 @@ test("landing: right-click a file shows a context menu with Open in Flick that o
 test("image resizer really resizes in a worker and offers a download", async ({ page }) => {
   await page.goto("/tools/image-resizer/");
   await fileInput(page).setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await png(page) });
-  await page.getByLabel("Width (px)").fill("200");
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".result")).toContainText("a-200x150.png");
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).click()]);
-  expect(dl.suggestedFilename()).toBe("a-200x150.png");
+  await tool.set(page, { width: 200 }); await tool.done(page);
+  expect((await tool.save(page))[0]!.name).toBe("a-200x150.png");
 });
 
 test("image compressor shrinks a noisy PNG to WebP/JPEG and reports savings", async ({ page }) => {
@@ -228,8 +226,7 @@ test("image compressor shrinks a noisy PNG to WebP/JPEG and reports savings", as
 test("image palette extractor lists real colours", async ({ page }) => {
   await page.goto("/tools/color-palette-extractor/");
   await fileInput(page).setInputFiles({ name: "p.png", mimeType: "image/png", buffer: await png(page, 200, 200) });
-  await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.locator(".result pre")).toContainText(/#[0-9a-f]{6}\s+\d+%/);
+  await tool.done(page); await expect(page.locator(".tk")).toContainText(/#[0-9a-f]{6}/);
 });
 
 test("PDF merge combines files and the result is a valid 5-page PDF", async ({ page }) => {
@@ -255,14 +252,14 @@ test("a broken PDF produces a plain-language error and the app keeps working", a
 
 test("a runaway regex can be cancelled and the page stays responsive", async ({ page }) => {
   await page.goto("/tools/regex-tester/");
-  await page.getByLabel("Pattern").fill("(a+)+$");
-  await page.getByLabel("Input text").fill("a".repeat(40) + "!");
+  await tool.set(page, { pattern: "(a+)+$" });
+  await tool.type(page, "a".repeat(40) + "!");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
-  await page.getByLabel("Input text").fill("a");   // UI still alive
-  await page.getByLabel("Pattern").fill("a");
-  await expect(page.locator(".result pre")).toContainText("#1");
+  await tool.type(page, "a");   // UI still alive
+  await tool.set(page, { pattern: "a" });
+  await expect(page.locator(".tk")).toContainText("#1");
 });
 
 test("favorites persist and show on the favorites page; theme choice persists", async ({ page }) => {
@@ -277,8 +274,7 @@ test("favorites persist and show on the favorites page; theme choice persists", 
 
 test("generator tool runs with no input", async ({ page }) => {
   await page.goto("/tools/uuid-generator/");
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.locator(".result pre")).toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-4/);
+  await expect(page.locator(".tk")).toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-4/);
 });
 
 test("every sidebar count matches its category page", async ({ page }) => {
@@ -290,8 +286,7 @@ test("every sidebar count matches its category page", async ({ page }) => {
 
 test("a new tool loads lazily and runs in the worker", async ({ page }) => {
   await page.goto("/tools/uuid-generator/");
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.locator(".result pre")).toContainText(/[0-9a-f]{8}-/);
+  await expect(page.locator(".tk")).toContainText(/[0-9a-f]{8}-/);
 });
 
 test("the tools page opens with a clickable reel of new and most-used tools", async ({ page }) => {

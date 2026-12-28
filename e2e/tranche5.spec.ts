@@ -1,6 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { readFileSync } from "node:fs";
+import * as tool from "./tool";
 
 const test = base.extend({
   page: async ({ page }, use) => {
@@ -10,11 +10,8 @@ const test = base.extend({
   },
 });
 const addFiles = (page: Page, files: { name: string; mimeType: string; buffer: Buffer }[]) => page.locator('input[type="file"]').last().setInputFiles(files);
-const run = (page: Page) => page.getByRole("button", { name: /^(Run|Generate)$/ }).click();
-async function save(page: Page, index = 0) {
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save" }).nth(index).click()]);
-  return { name: dl.suggestedFilename(), bytes: new Uint8Array(readFileSync((await dl.path())!)) };
-}
+const run = (page: Page) => tool.done(page);
+const save = async (page: Page, index = 0) => (await tool.save(page))[index]!;
 const pngSize = (b: Uint8Array) => ({ w: new DataView(b.buffer, b.byteOffset).getUint32(16), h: new DataView(b.buffer, b.byteOffset).getUint32(20) });
 async function png(page: Page, w: number, h: number): Promise<Buffer> {
   const bytes = await page.evaluate(async ([w, h]) => {
@@ -67,8 +64,7 @@ test("XML to JSON converts the example and points at a broken tag", async ({ pag
   await page.getByRole("button", { name: "Try an example" }).click();
   await run(page);
   await expect(page.getByText(/"@id": 1042/)).toBeVisible();
-  await page.getByRole("textbox", { name: "Input text" }).fill("<a>\n<b>\n</a>");
-  await page.getByRole("button", { name: /^(Run|Run again|Generate)$/ }).click();
+  await tool.type(page, "<a>\n<b>\n</a>");
   await expect(page.getByText(/Line 3: expected <\/b> but found <\/a>/)).toBeVisible();
 });
 test("CSV Group By totals a column and pivots it", async ({ page }) => {

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { OptionField, Options, ToolDefinition } from "@flick/core";
 import { PixelIcon } from "../pixel";
 import { DropZone } from "../dropzone";
@@ -11,7 +11,7 @@ import { favoritesStore, toggleFavorite } from "@/lib/store";
 import { useToolSession, type Session } from "./use-session";
 import { acceptOf, Empty, Example, FileList, MainButton, Note, Settings, Start, TextInput, Working } from "./parts";
 import { PagePicker } from "./pickers";
-import { TextResult } from "./report";
+import { TextResult, WebPage } from "./report";
 import { Peek, VisualLayout } from "./visual";
 import { Fields, visible } from "./fields";
 import { AnswerTable, CopyButton, FileResult, TextOut, useSave } from "./results";
@@ -50,7 +50,9 @@ function FileLayout({ s }: { s: Session }) {
   const many = s.max > 1, side = useRef<HTMLDivElement>(null), left = s.min - s.files.length;
   // On one column the answer is below the fold: bring it into view once.
   useEffect(() => { if (s.out && !s.stale && window.matchMedia("(max-width: 1023px)").matches) side.current?.scrollIntoView({ block: "start", behavior: document.documentElement.dataset.reducedMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [s.out, s.stale]);
-  if (!s.files.length && !(s.takesText && s.text)) return <Start s={s} />;
+  // Someone writing in the start page's own text box must not lose it under their fingers.
+  const [typing, setTyping] = useState(false);
+  if (!s.files.length && (typing || !(s.takesText && s.text))) return <Start s={s} onTyping={setTyping} />;
   return (
     <div className="tk-two">
       <div className="tk-in">
@@ -78,9 +80,9 @@ function TextLayout({ s }: { s: Session }) {
         <section className="tk-pane">
           <div className="tk-pane-top"><label htmlFor="tk-in">{s.ui.input?.label}</label>{s.text ? <button type="button" className="btn btn-ghost btn-sm" onClick={s.again}>Clear</button> : <Example s={s} />}</div>
           <textarea id="tk-in" className="textarea" value={s.text} placeholder={s.ui.input?.placeholder} spellCheck={false} onChange={(e) => s.setText(e.target.value)} />
-          <div className="tk-pane-act"><button type="button" className="btn btn-secondary" onClick={() => pick.current?.click()}><PixelIcon name="file" size={18} />Open a file</button><input ref={pick} type="file" hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void s.addFiles(f); }} />{!s.live && <MainButton s={s} />}</div>
+          <div className="tk-pane-act"><button type="button" className="btn btn-secondary" onClick={() => pick.current?.click()}><PixelIcon name="file" size={18} />Open a file</button><input ref={pick} type="file" hidden multiple={s.max > 1 || /\n(---|===)\n/.test(s.ui.input?.placeholder ?? "")} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void s.addFiles(f); }} />{!s.live && <MainButton s={s} />}</div>
         </section>
-        <section className="tk-pane" aria-label="Result" data-busy={s.behind}>{s.err ? <ErrorNote s={s} /> : !s.out ? <Empty s={s} /> : s.out.files?.length ? <FileResult s={s} /> : <TextResult s={s} out={s.out} wait={s.behind} />}</section>
+        <section className="tk-pane" aria-label="Result" data-busy={s.behind} data-again={!!s.reroll}>{s.reroll && s.out && !s.err && <button type="button" className="btn btn-ghost btn-sm tk-reroll" onClick={s.reroll}>Try another</button>}{s.err ? <ErrorNote s={s} /> : !s.out ? <Empty s={s} /> : s.out.files?.length && s.ui.show !== "page" ? <FileResult s={s} /> : <TextResult s={s} out={s.out} wait={s.behind} />}</section>
       </div>
     </div>
   );
@@ -108,12 +110,14 @@ function GeneratorLayout({ s }: { s: Session }) {
   return (
     <div className="tk-gen" data-files={files.length > 0}>
       <section className="tk-result" aria-label="Result" data-busy={s.behind}>
-        {s.err ? <ErrorNote s={s} /> : files.length ? <><div className="tk-stage"><Peek file={files[0]!} /></div>{!/^\s*</.test(text) && text && <p className="tk-note">{text.length < 300 ? text : ""}</p>}</>
+        {s.err ? <ErrorNote s={s} /> : files.length ? <><div className="tk-stage"><Peek file={files[0]!} /></div>{!/^\s*</.test(text) && text && (text.length < 300 ? <p className="tk-note">{text}</p> : <TextOut out={{ text }} download={`${s.tool.id}.txt`} wait={s.behind} plain />)}</>
           : !items.length ? s.running && !s.live ? <Working s={s} /> : <Empty s={s} />
+          : s.ui.show === "report" && text ? <TextResult s={s} out={s.out!} wait={s.behind} />
           : block ? <TextOut out={s.out!} download={`${s.tool.id}.txt`} wait={s.behind} plain />
           : one ? <output className="tk-made" data-long={items[0]!.length > 32}>{items[0]}</output> : <ul className="tk-many">{items.slice(0, 200).map((x, i) => <li key={i}><code>{x}</code><CopyButton small wait={s.behind} text={x} name={`Copy number ${i + 1}`} /></li>)}</ul>}
         {v?.kind === "list" && v.note && !s.err && <p className="tk-tone" data-tone={v.tone}><i aria-hidden="true" />{v.note}</p>}
-        <div className="tk-act">{files.length > 0 && !s.err ? <button type="button" className="btn btn-primary tk-main" data-main-action disabled={s.behind} onClick={() => void (files.length > 1 ? save.all(files) : save.one(files[0]!))}><PixelIcon name="download" size={18} />{s.live ? s.ui.action : "Download"}</button> : items.length > 0 && !s.err && !block && <CopyButton main wait={s.behind} text={items.join("\n")} label={one ? "Copy" : `Copy all ${items.length}`} />}
+        <div className="tk-act">{files.length > 0 && !s.err ? <button type="button" className="btn btn-primary tk-main" data-main-action disabled={s.behind} onClick={() => void (files.length > 1 ? save.all(files) : save.one(files[0]!))}><PixelIcon name="download" size={18} />{s.live ? s.ui.action : "Download"}</button> : items.length > 0 && !s.err && !block && s.ui.show !== "report" && <CopyButton main wait={s.behind} text={items.join("\n")} label={one ? "Copy" : `Copy all ${items.length}`} />}
+          {s.reroll && !again && s.out && !s.err && <button type="button" className="btn btn-secondary tk-main" onClick={s.reroll}>Make another</button>}
           {again && (s.canRun || s.out) && <button type="button" className={`btn tk-main ${items.length || files.length ? "btn-secondary" : "btn-primary"}`} data-main-action={items.length || files.length ? undefined : true} disabled={!s.canRun} onClick={s.go}>{one || files.length || !items.length ? s.ui.action : "Make new ones"}</button>}</div>
       </section>
       <Settings s={s}>{s.takesText && <TextInput s={s} />}</Settings>
@@ -130,13 +134,13 @@ function DocumentLayout({ s }: { s: Session }) {
       <div className="tk-in"><Note s={s} />{s.takesText && <section className="tk-set"><TextInput s={s} example={false} /></section>}
         {s.takesFiles && (s.files.length ? <FileList s={s} /> : <DropZone compact accept={acceptOf(s)} title={s.ui.input?.label} onFiles={(f) => void s.addFiles(f)} />)}{(s.ui.groups ?? []).map((g) => {
         const fields = all.filter((f) => f.ui?.group === g.name && (visible(f, s.opts) || f.ui?.showIf)); if (!fields.length) return null; const body = <Fields fields={fields} all={all} opts={s.opts} set={s.setOpt} />;
-        return g.open ? <section key={g.name} className="tk-set"><h2>{g.name}</h2>{body}</section>
+        return g.open ? <section key={g.name} className="tk-set">{fields.length === 1 && fields[0]!.label === g.name ? null : <h2>{g.name}</h2>}{body}</section>
           : <details key={g.name} className="tk-more tk-set"><summary><PixelIcon name="chevron" size={16} /><span>{g.name}<small>{fields.some(filled) ? "Changed" : "Optional"} · {fields.map((f) => f.label).join(", ")}</small></span></summary>{body}</details>;
       })}</div>
       <section className="tk-side tk-result" aria-label="Preview" data-sample={s.sampleShown && !!(file || text)} data-busy={s.behind}>
         <div className="tk-doc-top"><div><strong>{ready || (s.behind && !s.missing.length && head) ? (head?.title ?? "Ready") : s.sampleShown ? "This is a sample" : "Almost there"}</strong><p>{s.missing.length ? `${s.sampleShown ? "To make yours, fill in" : "Still needed"}: ${s.missing.map((m) => m.toLowerCase()).join(" and ")}` : (head?.detail ?? "")}</p></div>
           {text ? <CopyButton main text={text} wait={!ready} label={s.ui.action} /> : <button type="button" className="btn btn-primary tk-main" data-main-action disabled={!ready} onClick={() => { if (file) void save.one(file); }}><PixelIcon name="download" size={18} />{s.ui.action}</button>}</div>
-        {s.err ? <ErrorNote s={s} /> : text ? <><pre className="tk-out" tabIndex={0} aria-label="Result text">{text}</pre></> : file ? <div className="tk-paper">{kindOf(file) === "pdf" ? <PdfPages file={file} pages={2} /> : <pre className="tk-out" tabIndex={0} aria-label="Result text">{new TextDecoder().decode(file.bytes)}</pre>}{s.sampleShown && <span className="tk-stamp">Sample</span>}</div> : s.touched ? <Empty s={s} /> : <Working s={s} />}
+        {s.err ? <ErrorNote s={s} /> : text ? <><pre className="tk-out" tabIndex={0} aria-label="Result text">{text}</pre></> : file ? <div className="tk-paper" data-page={s.ui.show === "page"}>{s.ui.show === "page" ? <WebPage html={new TextDecoder().decode(file.bytes)} /> : kindOf(file) === "pdf" ? <PdfPages file={file} pages={2} /> : <pre className="tk-out" tabIndex={0} aria-label="Result text">{new TextDecoder().decode(file.bytes)}</pre>}{s.sampleShown && <span className="tk-stamp">Sample</span>}</div> : s.touched ? <Empty s={s} /> : <Working s={s} />}
         {s.sampleShown && (file || text) && <Example s={s}>Fill the form with this sample</Example>}
       </section>
     </div>
@@ -153,7 +157,7 @@ function CheckLayout({ s }: { s: Session }) {
       <section className="tk-in"><Note s={s} />
         {s.takesText ? <TextInput s={s} /> : null}
         {s.files.length > 0 && <FileList s={s} />}
-        {s.takesText && (wide || s.takesFiles) && <div className="tk-pane-act">{(s.takesFiles || wide) && <button type="button" className="btn btn-secondary btn-sm" onClick={() => pick.current?.click()}><PixelIcon name="file" size={16} />Open a file</button>}{s.text && <button type="button" className="btn btn-ghost btn-sm" onClick={s.again}>Clear</button>}<input ref={pick} type="file" hidden multiple={s.max > 1} accept={acceptOf(s)} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void s.addFiles(f); }} /></div>}
+        {s.takesText && (wide || s.takesFiles) && <div className="tk-pane-act">{(s.takesFiles || wide) && <button type="button" className="btn btn-secondary btn-sm" onClick={() => pick.current?.click()}><PixelIcon name="file" size={16} />Open a file</button>}{s.text && <button type="button" className="btn btn-ghost btn-sm" onClick={s.again}>Clear</button>}<input ref={pick} type="file" hidden multiple={s.max > 1 || /\n(---|===)\n/.test(s.ui.input?.placeholder ?? "")} accept={acceptOf(s)} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void s.addFiles(f); }} /></div>}
         <Settings s={s} />
         {!s.live && <div className="tk-act"><MainButton s={s} /></div>}
       </section>

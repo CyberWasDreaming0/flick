@@ -6,7 +6,7 @@ import { DropZone } from "../dropzone";
 import { kindOf, PdfPages, Swatches, Thumb, useObjectUrl, type PFile } from "../preview";
 import { formatBytes } from "@/lib/format";
 import type { Session } from "./use-session";
-import { acceptOf, Empty, Example, MainButton, Note, Settings, Start, TextInput, Working } from "./parts";
+import { acceptOf, Empty, Example, MainButton, Note, Settings, Start, TextInput, Working, FileList } from "./parts";
 import { CopyButton, TextOut, useSave } from "./results";
 import { TextResult } from "./report";
 import { ErrorNote } from "./after";
@@ -17,12 +17,23 @@ type Size = { w: number; h: number };
 export function Peek({ file, onSize, onPlayer }: { file: PFile; onSize?: (s: Size | null) => void; onPlayer?: (e: HTMLMediaElement) => void }) {
   const kind = kindOf(file), url = useObjectUrl(kind === "image" || kind === "audio" || kind === "video" ? file : null);
   if (kind === "pdf") return <PdfPages file={file} pages={3} />;
+  if (/\.zip$/i.test(file.name)) return <InZip file={file} />;
   if (kind !== "image" && kind !== "audio" && kind !== "video") return <div className="tk-badge"><Thumb file={file} size={72} /><span>{file.name}</span></div>;
   if (!url) return <span className="skeleton tk-peek" />;
   if (kind === "image") return <img className="tk-peek" src={url} alt={file.name} draggable={false} onLoad={(e) => onSize?.({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />;
   return kind === "video" ? <video className="tk-peek" src={url} controls playsInline aria-label={file.name} onLoadedMetadata={(e) => { onSize?.({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight }); onPlayer?.(e.currentTarget); }} />
     : <audio src={url} controls aria-label={file.name} onLoadedMetadata={(e) => onPlayer?.(e.currentTarget)} />;
 }
+
+/** A ZIP of pictures, shown as its pictures. */
+function InZip({ file }: { file: PFile }) {
+  const [inside, setInside] = useState<PFile[] | null>(null);
+  useEffect(() => { let on = true; void import("@flick/tools/src/ui/unzip").then((m) => { if (on) setInside(m.picturesInZip(file.bytes!)); }).catch(() => { if (on) setInside([]); }); return () => { on = false; }; }, [file]);
+  if (!inside) return <span className="skeleton tk-peek" />;
+  if (!inside.length) return <div className="tk-badge"><Thumb file={file} size={72} /><span>{file.name}</span></div>;
+  return <ul className="tk-inzip" aria-label={`Pictures in ${file.name}`}>{inside.map((f) => <li key={f.name}><Pic file={f} /><small>{f.name.split("/").pop()}</small></li>)}</ul>;
+}
+function Pic({ file }: { file: PFile }) { const url = useObjectUrl(file); return url ? <img src={url} alt="" /> : <span className="skeleton" />; }
 
 /** The CSS a tool wrote, worn by a real element. It lives in a shadow root, so it can reach nothing else on the page. */
 function Worn({ css, on }: { css: string; on: NonNullable<Session["ui"]["preview"]> }) {
@@ -32,7 +43,7 @@ function Worn({ css, on }: { css: string; on: NonNullable<Session["ui"]["preview
     sheet.replaceSync(`:host{display:grid;place-items:center;width:100%;min-height:inherit}.base{box-sizing:border-box;${on === "text" ? "font:700 clamp(32px,7vw,72px)/1.1 system-ui;text-align:center" : on === "background" ? "width:100%;align-self:stretch;min-height:360px" : on === "box" ? "width:min(260px,70%);aspect-ratio:4/3;background:#fff;display:grid;place-items:center;font:500 16px system-ui;color:#222" : ""}}\n${rules ? css : `.base{${css}}`}`);
     root.adoptedStyleSheets = [sheet]; const x = document.createElement(on === "button" ? "button" : "div"); x.className = `base ${cls}`; x.textContent = on === "text" ? "Your text" : on === "button" ? "Press me" : ""; root.replaceChildren(x);
   }, [css, on]);
-  return <div ref={host} className="tk-worn" data-on={on} role="img" aria-label="Preview of this style" />;
+  return <div ref={host} className="tk-worn" data-on={on} data-glass={/backdrop-filter/.test(css)} role="img" aria-label="Preview of this style" />;
 }
 const COLOURS = /#(?:[0-9a-f]{8}|[0-9a-f]{6})\b/gi;
 
@@ -70,6 +81,7 @@ export function VisualLayout({ s }: { s: Session }) {
         <div className="tk-under">
           {editing && shown && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTab("done")}>See the result</button>}
           {edits && !editing && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTab("edit")}>Change the selection</button>}
+          {!s.err && shown && !css && s.out?.text && !/^\s*</.test(s.out.text) && (s.out.text.length < 320 ? <p className="tk-help tk-said">{s.out.text}</p> : <details className="tk-more tk-said"><summary><PixelIcon name="chevron" size={16} /><span>Details</span></summary><TextResult s={s} out={{ text: s.out.text }} wait={s.behind} /></details>)}
           {canFlip && <button type="button" className="btn btn-secondary btn-sm" aria-pressed={before} onClick={() => setBefore(!before)}>{before ? "Show the result" : "Show the original"}</button>}
           {shown && !s.err && <span className="tk-size">{fact(shown, size, before, !!editing)}</span>}
           {made.length > 1 && <div className="tk-strip" role="group" aria-label="Results">{made.slice(0, 60).map((f, i) => <button key={`${f.name}-${i}`} type="button" aria-pressed={i === nth} aria-label={f.name} title={f.name} onClick={() => { setNth(i); setBefore(false); }}><Thumb file={f} size={52} /></button>)}</div>}
@@ -98,7 +110,7 @@ function Source({ s }: { s: Session }) {
   const many = s.max > 1, n = s.files.length, left = s.min - n;
   return (
     <div className="tk-source">
-      {n > 0 && <p><span>{n === 1 ? s.files[0]!.name : `${n} files`}</span><button type="button" className="btn btn-ghost btn-sm" onClick={() => { const t = s.text; s.again(); if (t) s.setText(t); }}>{n > 1 ? "Remove all" : "Remove"}</button></p>}
+      {n > 1 && !s.ui.each && s.ui.layout === "visual" ? <FileList s={s} /> : n > 0 && <p><span>{n === 1 ? s.files[0]!.name : `${n} files`}</span><button type="button" className="btn btn-ghost btn-sm" onClick={() => { const t = s.text; s.again(); if (t) s.setText(t); }}>{n > 1 ? "Remove all" : "Remove"}</button></p>}
       {(!n || many && n < s.max || s.max === 1) && <DropZone compact multiple={many} accept={acceptOf(s)} title={!n ? (s.takesText || !s.min ? (s.ui.input?.more ?? "Add a picture") : s.ui.input!.label) : left > 0 ? `Add ${left} more to start` : many ? (s.ui.input?.more ?? "Add more") : "Use another file"} onFiles={(f) => void s.addFiles(f)} />}
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { standIn } from "@/lib/example-art";
 import { useState, type ReactNode } from "react";
 import { PixelIcon, Progress, Sprite } from "../pixel";
 import { DropZone } from "../dropzone";
@@ -6,9 +7,9 @@ import { Thumb } from "../preview";
 import { toolIcon } from "@/lib/catalog";
 import { formatBytes } from "@/lib/format";
 import { typeList, type Session } from "./use-session";
-import { Fields, Rows } from "./fields";
+import { Fields, Rows, Secret } from "./fields";
 
-export const Example = ({ s, children = "Try an example" }: { s: Session; children?: ReactNode }) => (s.tool.example ? <button type="button" className="btn btn-ghost btn-sm tk-example" onClick={() => void s.tryExample()}><PixelIcon name="bolt" size={16} />{children}</button> : null);
+export const Example = ({ s, children = "Try an example" }: { s: Session; children?: ReactNode }) => (s.tool.example || standIn(s.tool) ? <button type="button" className="btn btn-ghost btn-sm tk-example" onClick={() => void s.tryExample()}><PixelIcon name="bolt" size={16} />{children}</button> : null);
 export const Note = ({ s }: { s: Session }) => (s.note ? <div className="tk-warn" role="alert"><PixelIcon name="alert" size={18} /><span>{s.note}</span><button type="button" className="icon-btn" aria-label="Dismiss" onClick={() => s.setNote(null)}><PixelIcon name="x" size={16} /></button></div> : null);
 export const Empty = ({ s }: { s: Session }) => <div className="tk-empty"><PixelIcon name={toolIcon(s.tool)} size={28} /><h2>What you’ll get</h2><p>{s.ui.empty}</p></div>;
 
@@ -39,19 +40,19 @@ export function Working({ s }: { s: Session }) {
 
 export const acceptOf = (s: Session) => s.tool.accepts.mime?.map((m) => (m.endsWith("/") ? `${m}*` : m)).join(",");
 /** The first screen of a tool that starts from a file. */
-export function Start({ s }: { s: Session }) {
+export function Start({ s, onTyping }: { s: Session; onTyping?: (on: boolean) => void }) {
   const many = s.max > 1, few = s.min > 1 && s.max === s.min;
   return (
     <div className="tk-start"><Note s={s} />
       <DropZone multiple={many} accept={acceptOf(s)} title={s.ui.input?.label} hint={`${typeList(s.tool).join(", ")}${few ? `, ${s.min} at once` : many ? `, up to ${s.max} at once` : ""}`} onFiles={(f) => void s.addFiles(f)} />
       <p className="tk-safe"><span>{s.ui.empty}</span><span>Files stay on this device.</span><Example s={s} /></p>
-      {s.takesText && <details className="tk-more tk-paste"><summary><PixelIcon name="chevron" size={16} /><span>{s.ui.input?.more ?? "Paste it as text instead"}</span></summary><textarea className="textarea" aria-label={s.ui.input?.more ?? "Paste it as text"} value={s.text} placeholder={s.ui.input?.placeholder} spellCheck={false} onChange={(e) => s.setText(e.target.value)} /></details>}</div>
+      {s.takesText && <details className="tk-more tk-paste"><summary><PixelIcon name="chevron" size={16} /><span>{s.ui.input?.more ?? "Paste it as text instead"}</span></summary><textarea className="textarea" aria-label={s.ui.input?.more ?? "Paste it as text"} value={s.text} placeholder={s.ui.input?.placeholder} spellCheck={false} onChange={(e) => { onTyping?.(true); s.setText(e.target.value); }} />{s.text && onTyping && <button type="button" className="btn btn-primary tk-main" onClick={() => onTyping(false)}>Use this text</button>}</details>}</div>
   );
 }
 
 /** What a person types or pastes, in the box that suits it. Always labelled, always the same id. */
 export function TextInput({ s, example = true }: { s: Session; example?: boolean }) {
-  const i = s.ui.input!, [show, setShow] = useState(false), set = s.setText, secret = i.control === "secret", kind = i.control === "date" || i.control === "time" ? i.control : null;
+  const i = s.ui.input!, set = s.setText, secret = i.control === "secret", kind = i.control === "date" || i.control === "time" ? i.control : null;
   const lines = s.text.split("\n"), help = i.help ? "tk-in-h" : undefined;
   if (i.control === "pair") return (
     <div className="tk-pair">{i.pair!.labels.map((l, n) => <div className="tk-field" key={l}><label className="tk-label" htmlFor={n ? `tk-in-${n}` : "tk-in"}>{l}</label><input id={n ? `tk-in-${n}` : "tk-in"} className="input" type={i.pair!.date ? "date" : "text"} value={lines[n] ?? ""} autoComplete="off" onChange={(e) => { const v = [lines[0] ?? "", lines[1] ?? ""]; v[n] = e.target.value; set(v.join("\n")); }} /></div>)}{i.help && <p className="tk-help">{i.help}</p>}</div>
@@ -60,7 +61,7 @@ export function TextInput({ s, example = true }: { s: Session; example?: boolean
   return (
     <div className="tk-field wide tk-give">
       <div className="tk-pane-top"><label htmlFor="tk-in">{i.label}</label>{example && (s.text ? null : <Example s={s} />)}</div>
-      {secret ? <div className="tk-secret"><input id="tk-in" className="input" type={show ? "text" : "password"} value={s.text} placeholder={i.placeholder} autoComplete="off" spellCheck={false} autoCapitalize="off" onChange={(e) => set(e.target.value)} /><button type="button" className="btn btn-secondary" aria-pressed={show} aria-controls="tk-in" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button></div>
+      {secret ? <Secret id="tk-in" v={s.text} set={set} placeholder={i.placeholder} help={help} />
         : kind ? <input id="tk-in" className="input" type={kind} value={lines[0]} onChange={(e) => set(e.target.value)} aria-describedby={help} />
         : <textarea id="tk-in" className={`textarea ${i.control === "line" ? "tk-line" : ""}`} rows={i.control === "line" ? 1 : undefined} value={s.text} placeholder={i.placeholder} spellCheck={false} aria-describedby={help} onChange={(e) => set(e.target.value)} />}
       {secret && <p className="tk-help">Checked on this device. It is never sent or saved.</p>}
@@ -70,11 +71,11 @@ export function TextInput({ s, example = true }: { s: Session; example?: boolean
 }
 
 export function FileList({ s }: { s: Session }) {
-  const order = s.ui.layout === "file" && s.min > 1, [drag, setDrag] = useState<number | null>(null), [over, setOver] = useState<number | null>(null), [said, setSaid] = useState("");
+  const order = s.ui.order ?? (s.ui.layout === "file" ? s.min > 1 : s.ui.layout === "visual" && s.max > 1 && !s.ui.each), [drag, setDrag] = useState<number | null>(null), [over, setOver] = useState<number | null>(null), [said, setSaid] = useState("");
   const move = (from: number, to: number) => { if (to < 0 || to >= s.files.length) return; setSaid(`${s.files[from]!.name} is now number ${to + 1}`); s.moveFile(from, to); };
   return (
     <section className="tk-list" aria-label="Your files">
-      <div className="tk-pane-top"><h2>{s.files.length === 1 ? "Your file" : `${s.files.length} files`}</h2>{order && s.files.length > 1 && <span className="tk-size">Joined from top to bottom</span>}{s.files.length > 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={s.again}>Remove all</button>}</div>
+      <div className="tk-pane-top"><h2>{s.files.length === 1 ? "Your file" : `${s.files.length} files`}</h2>{order && s.files.length > 1 && <span className="tk-size">Used from top to bottom</span>}{s.files.length > 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={s.again}>Remove all</button>}</div>
       <ol>{s.files.map((f, i) => (
         <li key={`${f.name}-${f.size}-${s.files.slice(0, i).filter((x) => x.name === f.name && x.size === f.size).length}`} data-drag={drag === i} data-over={over === i && drag !== null && drag !== i} draggable={order}
           onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/x-flick-row", String(i)); }}
