@@ -46,3 +46,10 @@
 .l-feedback { display: inline-flex; align-items: center; color: var(--l-ink); font-size: 16px; transition: opacity 180ms var(--e-out); } .l-feedback:hover { opacity: 0.6; }
 .l-feedback svg { display: none; }
 @media (max-width: 900px) { .l-feedback { position: relative; } .l-feedback::after { content: ""; position: absolute; inset: -12px -6px; } .l-feedback svg { display: block; } .l-feedback span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* The way in: a full-width row above the sidebar's small buttons, and a labelled button in the top bar where there is no sidebar. Neither floats, so nothing is ever covered. */
+.side-feedback { width: 100%; margin: 0 0 6px; min-height: 40px; padding: 0 12px; gap: 10px; justify-content: flex-start; font-size: var(--t-sm); font-weight: 500; color: var(--ink); background: var(--control); border-radius: var(--r-3); } .side-feedback::after { display: none; }
+@media (hover: hover) { .side-feedback:hover { background: var(--hover); } }
+.top-feedback { display: none; }
+@media (max-width: 860px) { .top-feedback { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: var(--r-pill); background: var(--control); font-size: var(--t-sm); font-weight: 500; white-space: nowrap; } }
+.fb-about { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 8px 12px 14px; border-radius: var(--r-3); background: var(--control); font-size: var(--t-sm); overflow-wrap: anywhere; } .fb-about b { font-weight: 500; } .fb-about small { display: block; margin-top: 3px; font-size: var(--t-xs); line-height: 1.5; color: var(--ink-3); }
