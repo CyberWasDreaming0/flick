@@ -29,9 +29,10 @@ export function cleanEdges(rgba: Uint8ClampedArray, mask: Uint8ClampedArray, fg:
 }
 
 /** What people choose. Auto picks one of the models below for the device. */
-export type BgMode = "auto" | "lite" | "full";
+export type BgMode = "auto" | "small" | "lite" | "full";
 export const BG_MODES: { id: BgMode; name: string; blurb: string }[] = [
   { id: "auto", name: "Auto", blurb: "Picks the best one your device can run well." },
+  { id: "small", name: "Small", blurb: "42 MB. The quickest to get. Rougher edges around hair." },
   { id: "lite", name: "Lite", blurb: "94 MB, downloaded once. Good edges on any computer." },
   { id: "full", name: "Full", blurb: "451 MB, downloaded once. The most detail. Best with a graphics card." },
 ];
@@ -50,7 +51,7 @@ export interface Choice { model: BgModel; provider: "webgpu" | "wasm" }
 export interface Device { gpu: { f16: boolean; fallback: boolean; maxBuffer: number; maxBinding: number } | null; memoryGB?: number; phone: boolean; slowNet: boolean }
 /** Models to try, best first. The limits for the large model follow BG0 (Apache-2.0, github.com/opencoredev/bg0): they decide what to attempt, and a failure still falls through to the next one. */
 export function chooseModels(mode: BgMode, d: Device): Choice[] {
-  const small: Choice = { model: COMPACT, provider: "wasm" }; if (d.phone) return [small];   // BiRefNet needs over 1 GB and phones close the tab
+  const small: Choice = { model: COMPACT, provider: "wasm" }; if (d.phone || mode === "small") return [small];   // BiRefNet needs over 1 GB and phones close the tab
   const low = !!d.memoryGB && d.memoryGB < 4, gpu = !!d.gpu && d.gpu.f16 && !d.gpu.fallback, big = gpu && !low && d.gpu!.maxBuffer >= 256 * 1024 ** 2 && d.gpu!.maxBinding >= 128 * 1024 ** 2;
   const out: Choice[] = [];
   if (mode === "full") out.push({ model: FULL, provider: gpu ? "webgpu" : "wasm" }); else if (mode === "auto" && big && !d.slowNet) out.push({ model: FULL, provider: "webgpu" });

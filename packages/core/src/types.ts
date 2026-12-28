@@ -22,11 +22,42 @@ export interface OutputFile {
   bytes: Uint8Array;
 }
 
-export type OptionField =
+/** The seven page layouts, plus "lookup" (a searchable reference list) and "editor" (a tool with its own full-screen editor). */
+export const LAYOUTS = ["file", "visual", "text", "calculator", "generator", "document", "check", "lookup", "editor"] as const;
+export type Layout = (typeof LAYOUTS)[number];
+
+/** How an option is shown. Nothing here changes what the tool does, so workflows and the wheel can ignore it. */
+export interface FieldUi {
+  /** One short sentence under the control. */
+  help?: string;
+  /** Shown inside the control: "%", "px", "px wide". */
+  unit?: string;
+  /** Section heading. Must be one of the tool's `ui.groups`. */
+  group?: string;
+  required?: boolean;
+  /** Tucked under "More settings". Never set together with `required`. */
+  more?: boolean;
+  placeholder?: string;
+  /** Show only while another option has one of these values. */
+  showIf?: { key: string; is: (string | number | boolean)[] };
+  /** Which control to use. Without it the kind decides: a select of up to four short choices becomes buttons. */
+  control?: "select" | "slider" | "stepper" | "money" | "percent" | "date" | "month" | "time" | "chip" | "rows";
+  /** Slider reach when it is narrower than what may be typed, and what its two ends mean. */
+  slider?: { min: number; max: number; step?: number; ends?: [string, string] };
+  /** For control "rows": the columns of a "a | b | c" list. */
+  columns?: { label: string; placeholder?: string; numeric?: boolean; start?: string }[];
+  /** A number that means "leave it alone". It is shown as an empty box. */
+  blank?: number;
+  /** A select shown inside this number's box. `per` keeps the amount the same when the unit changes (12 months = 1 year). */
+  unitFrom?: { key: string; per?: Record<string, number> };
+}
+
+export type OptionField = (
   | { kind: "text" | "textarea"; key: string; label: string; default: string; placeholder?: string }
   | { kind: "number"; key: string; label: string; default: number; min?: number; max?: number; step?: number }
   | { kind: "boolean"; key: string; label: string; default: boolean }
-  | { kind: "select"; key: string; label: string; default: string; options: { value: string; label: string }[] };
+  | { kind: "select"; key: string; label: string; default: string; options: { value: string; label: string }[] }
+) & { ui?: FieldUi };
 
 export type Options = Record<string, string | number | boolean>;
 
@@ -45,7 +76,20 @@ export interface ToolOutput {
   files?: OutputFile[];
   /** Small key/value facts shown beside the result (sizes, counts, etc.). */
   meta?: Record<string, string | number>;
+  /** The same result in a shape a page can show well. `text` stays complete on its own: Copy, workflows and the wheel use it. */
+  view?: ResultView;
 }
+
+export type Tone = "good" | "ok" | "bad";
+export type ResultView =
+  /** Calculators: one large answer, then the breakdown. `parts` draws a bar of shares. */
+  | { kind: "answer"; label: string; value: string; rows?: { label: string; value: string }[]; parts?: { label: string; value: number }[]; table?: { head: string[]; rows: string[][] }; note?: string }
+  /** Checkers: the verdict first, then why, then what to do. */
+  | { kind: "verdict"; tone: Tone; title: string; detail?: string; score?: { value: number; max: number }; points?: { tone: Tone; text: string }[]; tips?: string[]; note?: string }
+  /** Generators: things to copy one by one. */
+  | { kind: "list"; items: string[]; note?: string; tone?: Tone }
+  /** Files: the one fact that matters. */
+  | { kind: "headline"; title: string; detail?: string };
 
 export interface Accepts {
   /** Tool works on pasted/typed text. */
@@ -70,6 +114,26 @@ export interface ToolExample {
   file?: ExampleFileKind | ExampleFileKind[];
 }
 
+export interface ToolUi {
+  layout: Exclude<Layout, "editor">;
+  /** The main button, as a task: "Merge PDFs". */
+  action: string;
+  /** While it runs: "Joining your PDFs". */
+  working: string;
+  /** Instant tools answer as you type or move a slider, without a button. */
+  live?: boolean;
+  /** What to give it. `label` is the drop area's title or the text box's label. */
+  input?: { label: string; more?: string; placeholder?: string; control?: "secret" };
+  /** What will come out, shown before there is a result. */
+  empty: string;
+  /** Section order for documents. `open` sections start unfolded. */
+  groups?: { name: string; open?: boolean }[];
+  /** Page-only starting values, when the tool's defaults are sample data nobody would want in their own document. */
+  start?: Options;
+  /** Tools that take this result further. */
+  next?: string[];
+}
+
 export interface ToolDefinition {
   id: string;
   name: string;
@@ -80,6 +144,8 @@ export interface ToolDefinition {
   keywords: string[];
   accepts: Accepts;
   options: OptionField[];
+  /** How the tool's page looks and speaks. Lives in packages/tools/src/ui, one file per category. */
+  ui?: ToolUi;
   /** A realistic input that works on first click. */
   example?: ToolExample;
   /** "local" tools never touch the network. Anything else must say so in the UI. */
