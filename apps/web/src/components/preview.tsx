@@ -44,7 +44,7 @@ export function usePdfPages(f: PFile | null | undefined, pages = 3, scale = 0.6)
     let r: ReturnType<typeof runTool> | null = null;
     const start = () => {
       rendering++;
-      r = runTool("pdf-to-images", { files: [{ name: f.name, type: "application/pdf", size: f.bytes.length, bytes: f.bytes }] }, { format: "image/jpeg", scale, pages: `1-${pages}` });
+      r = runTool("pdf-to-images", { files: [{ name: f.name, type: "application/pdf", size: f.bytes.length, bytes: f.bytes }] }, { format: "image/jpeg", scale, pages: "", first: pages });
       void r.promise.then((o) => {
         if (dead) return;
         made = (o.files ?? []).map((x) => URL.createObjectURL(new Blob([x.bytes as BlobPart], { type: x.mime })));
