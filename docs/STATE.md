@@ -88,7 +88,7 @@ Critical path: T-02 → T-05 → T-06/T-07 → T-08 → T-09. T-03 and T-04 are 
 - 2026-12-23: System moves live in `apps/web/src/lib/system-wheel.ts` (what the wheel shows) and `apps/desktop/src-tauri/src/system.rs` (what the computer does). The host's `system_moves` list decides what appears, so an unsupported move is hidden, never greyed out. `system-wheel.test.ts` fails if the two lists drift or if a listed capability is on no wheel.
 - 2026-12-23: Mac-only work that needs AppKit, Vision, Speech or Translation is in a small Swift helper, `flick-native` (`src-tauri/helper/main.swift`), compiled by `build.rs` and shipped as a sidecar. No new model downloads or services; the network speed test uses macOS `networkQuality` and says so first.
 - 2026-12-28: One page per kind of tool. `ToolDefinition.ui`, `OptionField.ui` and `ToolOutput.view` describe it; `packages/tools/src/ui` holds one entry per tool. Option keys and defaults never change there, so presets, workflows and saved links keep working. The old general page is deleted.
-- 2026-12-28: Background Remover asks before a large download. The choice shows sizes, starts on the small model, and is remembered. Coffee has one fixed row in the sidebar and never opens by itself (owner's wish).
+- 2026-12-28: Background Remover asks before a large download. The choice shows the sizes (94 MB suggested, 42 MB quick) and is remembered. Coffee has one fixed row in the sidebar and never opens by itself (owner's wish).
 - 2026-12-28: Web pages that a tool writes are previewed in a sandboxed frame with a content policy, so a preview cannot fetch anything.
 
 ## Open questions

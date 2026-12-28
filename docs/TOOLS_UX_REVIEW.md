@@ -8,7 +8,7 @@ Branch `feat/tools-ux`. Nothing is merged, deployed or released. The full table 
 2. **The button says what happens.** "Merge PDFs", "Compress images", "Download bill". Most tools need no press at all: the answer or picture changes while you type or move a slider.
 3. **You see the result, not a description of it.** Pictures, PDF pages, CSS and web pages are shown large. Calculators give one big answer. Checkers give the verdict first.
 4. **Few choices in view.** Rare settings sit under **More settings**, which lists what is inside. Nothing was removed, and no default changed.
-5. **Background Remover starts by itself.** Drop a photo and it works. It asks before a large download, shows the sizes and starts on the small one.
+5. **Background Remover starts by itself.** Drop a photo and it works. Before a large download it asks, shows the sizes and lets the person choose.
 
 ## 2. Before and after
 
@@ -16,43 +16,43 @@ Each pair is the same tool with the same example, 1280 px wide.
 
 **File in, file out (Merge PDF)**
 
-![File in, file out (Merge PDF), before and after](ux/file.webp)
+![File in, file out (Merge PDF)](ux/file.webp)
 
 **Judged by eye (Image Cropper)**
 
-![Judged by eye (Image Cropper), before and after](ux/visual.webp)
+![Judged by eye (Image Cropper)](ux/visual.webp)
 
 **Text (JSON Formatter)**
 
-![Text (JSON Formatter), before and after](ux/text.webp)
+![Text (JSON Formatter)](ux/text.webp)
 
 **Calculator (EMI Calculator)**
 
-![Calculator (EMI Calculator), before and after](ux/calculator.webp)
+![Calculator (EMI Calculator)](ux/calculator.webp)
 
 **Something new each time (Password Generator)**
 
-![Something new each time (Password Generator), before and after](ux/generator.webp)
+![Something new each time (Password Generator)](ux/generator.webp)
 
 **Bills and letters (Receipt Generator)**
 
-![Bills and letters (Receipt Generator), before and after](ux/document.webp)
+![Bills and letters (Receipt Generator)](ux/document.webp)
 
 **Is this right? (Password Strength Checker)**
 
-![Is this right? (Password Strength Checker), before and after](ux/check.webp)
+![Is this right? (Password Strength Checker)](ux/check.webp)
 
 **Reference list (HTTP Status Codes)**
 
-![Reference list (HTTP Status Codes), before and after](ux/lookup.webp)
+![Reference list (HTTP Status Codes)](ux/lookup.webp)
 
 **Background Remover, first screen**
 
-![Background Remover, first screen, before and after](ux/background.webp)
+![Background Remover, first screen](ux/background.webp)
 
-**Background Remover, asking and done**
+**Background Remover, step by step**
 
-![Background Remover, asking and done, before and after](ux/background-steps.webp)
+![Background Remover, step by step](ux/background-steps.webp)
 
 ## 3. All changes by category
 
@@ -102,7 +102,7 @@ Receipt Generator, Quote / Estimate Generator, Simple Bill Generator, Expense Re
 
 Social Image Maker, Social Image Resizer, Instagram Post (1080x1080), Instagram Story (1080x1920), X / Twitter Post Image (1600x900), X / Twitter Header (1500x500), LinkedIn Post (1200x627), LinkedIn Banner (1584x396), YouTube Thumbnail (1280x720), YouTube Banner (2560x1440), Open Graph Image (1200x630), Profile Picture Maker, Social Character Counter, Caption Formatter, Line Break Formatter, Hashtag Formatter, Thread Splitter, Link-in-Bio Page Generator, Carousel Splitter.
 
-**Media (45).** Two handles to trim, before and after to listen to, sample video and sound made on the device.
+**Media (45).** Two handles to trim. The result plays on the page. Sample video and sound are made on the device.
 
 Audio Inspector, Waveform Viewer, Audio Trimmer, Audio Spectrogram, Extract Audio from Video, Change Audio Volume, Audio Fade In / Out, Change Audio Speed, Change Tempo (Keep Pitch), Pitch Shifter, Audio Cleaner, Audio Compressor, Reverse Audio, Normalize Audio, Remove Silence, Stereo ↔ Mono, Audio to WAV Converter, Audio Joiner, Tone Generator, White / Pink / Brown Noise, Frequency Sweep, Binaural Beats, DTMF Tone Generator, Metronome, Video Metadata, Video Frame Extractor, Video Thumbnails, Video to GIF, Trim Video, Crop Video, Compress Video, Resize Video, Remove Audio from Video, Images to GIF, Rotate / Flip Video, Change Video Speed, Video Converter (WebM / MP4), Fit Video Under a Size, Clean Up Video Sound, Merge Videos, Subtitle Converter, Resync Subtitles. With their own editor: Screen Recorder, Burn In Subtitles, Voice Recorder.
 
@@ -143,6 +143,7 @@ All fields are optional and only about looks, so workflows, presets, the wheel a
 ## 6. Bugs found and fixed
 
 **Wrong results**
+
 | Tool | What was wrong |
 |---|---|
 | PDF to Images and all tools that draw PDF pages | Text could come out as wrong letters or be missing when the PDF carries its own fonts, as most do |
@@ -168,8 +169,36 @@ All fields are optional and only about looks, so workflows, presets, the wheel a
 - On a phone the result pulled the page to itself on every move of a slider.
 - The Search label ran over its button on a phone.
 - A Markdown preview could load pictures from other people's servers. The preview now blocks that.
+- Error messages could repeat everything that was pasted. They now quote a few words.
+- An error stayed on screen after the box was emptied.
+- A damaged picture showed a broken-image icon. It now says what is wrong.
+- JSON to Go, Python, Swift, Kotlin and XML said "Unexpected token". They now name the line and the mistake.
+- A table row with thousands of cells made the page very slow.
+- A live tool that takes long, such as a runaway pattern in Regex Tester, had no Cancel.
+- The Resume form was cut off at the right on phones once the example was loaded.
 
-## 7. TODO
+## 7. What was tested, and the results
+
+Everything ran on a Linux machine in Chromium.
+
+| Check | Result |
+|---|---|
+| Unit tests | core 7, workflows 16, web 126, tools 1,965 passed. 7 in tools skipped |
+| Type checks, web build | pass |
+| Browser tests | 446 tests: 444 pass, 2 skipped (they were skipped before) |
+| Every tool page at 390 px, light: opens, example runs, result shows, main button is named, no console error, nothing scrolls sideways | all 622 pass (PDF Editor, the 623rd, has its own browser test). PowerPoint to PDF has no sample, so only its first screen was checked |
+| Every tool page at 1280 px, light, same check | all 622 opened. What it found is fixed |
+| Junk text, 150,000 characters, an emptied box, a file of the wrong kind and a damaged file, in every tool that takes them (622 pages) | no crash, no lost input. Five things found and fixed, listed in section 6 |
+| 110 tools at 1280 px, dark | pass, and looked at |
+| 12 tools, at least one of each layout, at 390, 768, 1280 and 1600 px | pass |
+| Accessibility scan (axe, WCAG 2 A and AA) on the main pages, each layout and the editors, light and dark | nothing found |
+| Background Remover: ask, remove, colour, fix edges, download, at 1280 and 390 px | pass with the 42 MB model |
+| The 13 editors at 390 px | open, sample loads, nothing scrolls sideways. A cut-off Resume form was found and fixed |
+| Options | No key and no default changed in any tool, compared with `main` |
+
+**What this does not prove.** The page check shows that a tool runs on its example. It does not prove that each answer is right: that is the job of the unit tests, which most but not all tools have for more than one input. The pictures were looked at in contact sheets, so a small flaw in a single tool can still be there. Close looks, one tool at a time with other input, were done for the 11 tools marked "one by one" in `TOOLS_UX.md`, **not for five tools in every category** as the brief asked. Scripts covered the rest. No real person has tried the new pages yet, as far as I know.
+
+**Changed tests.** Tests that pressed "Run" or read the old result block now use the new pages through one helper, `e2e/tool.ts`. They still open the saved files and check the content. Four tests of the coffee timer were removed together with the timer. No test was skipped or weakened to pass.
 
 ## 8. Not done, not tested or uncertain
 
