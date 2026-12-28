@@ -12,4 +12,9 @@ export const developerUi: UiFile = {
       sort: { label: "Sort keys A to Z", showIf: { key: "mode", is: ["format", "minify"] } },
     },
   },
+  "http-status-codes": {
+    layout: "lookup", action: "Look it up", working: "Looking", live: true,
+    input: { label: "Find a status code", placeholder: "404, 5xx or redirect", optional: true },
+    empty: "What each web status code means.", next: ["mime-type-lookup", "http-headers-reference"],
+  },
 };

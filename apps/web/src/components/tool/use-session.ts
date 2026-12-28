@@ -4,6 +4,7 @@ import type { FileInput, Options, ToolDefinition, ToolOutput } from "@flick/core
 import { useApp } from "../app";
 import { readFiles, takePending } from "@/lib/files";
 import { isCancel, runTool, type Run } from "@/lib/runner";
+import { pageExample } from "@/lib/example-art";
 import { pushRecent } from "@/lib/store";
 import { RAN_EVENT } from "@/lib/support";
 
@@ -12,6 +13,10 @@ const textual = (n: string, ty: string) => ty.startsWith("text/") || /json|csv|x
 const QUICK_MS = 1500, LIVE_MS = 140, DRAW_MS = 450;
 export interface RunError { message: string; /** The tool explained itself. Anything else is a fault of ours. */ known: boolean }
 
+const two = (n: number) => String(n).padStart(2, "0"), day = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+/** {today}, {today-7} and {now} in a starting value, in the person's own time. */
+const dated = (t: string) => t.replace(/\{today([+-]\d+)?\}/g, (_, n) => day(new Date(Date.now() + Number(n ?? 0) * 864e5))).replace(/\{now\}/g, () => { const d = new Date(); return `${day(d)} ${two(d.getHours())}:${two(d.getMinutes())}`; });
+
 /** Everything a tool page knows and does, without any markup: input, options, running, cancelling, pasting, dropping, the example. */
 export function useToolSession(tool: ToolDefinition, preset?: Options) {
   const { toast } = useApp(), ui = tool.ui!;
@@ -19,36 +24,42 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
   const [text, setTextState] = useState(""), [files, setFiles] = useState<FileInput[]>([]), [opts, setOpts] = useState<Options>(first);
   const [out, setOut] = useState<ToolOutput | null>(null), [err, setErr] = useState<RunError | null>(null), [note, setNote] = useState<string | null>(null);
   const [running, setRunning] = useState(false), [prog, setProg] = useState(0), [progMsg, setProgMsg] = useState("");
-  const [ranWith, setRanWith] = useState<{ text: string; files: FileInput[]; opts: Options; ms: number; sample: boolean } | null>(null);
+  const [ranWith, setRanWith] = useState<{ text: string; files: FileInput[]; opts: Options; only: number | null; ms: number; sample: boolean } | null>(null);
   const [touched, setTouched] = useState(false), [pageOver, setPageOver] = useState(false);
   const run = useRef<Run | null>(null), seq = useRef(0), filesRef = useRef(files); filesRef.current = files;
-  const takesText = tool.accepts.text === true, takesFiles = (tool.accepts.mime?.length ?? 0) > 0, live = ui.live === true;
+  const [cur, setCur] = useState(0);
+  const takesText = tool.accepts.text === true && !!ui.input && ui.input.control !== "none", takesFiles = (tool.accepts.mime?.length ?? 0) > 0, live = ui.live === true;
   const min = tool.accepts.min ?? 1, max = tool.accepts.max ?? 50;
 
   const reset = useCallback(() => { run.current?.cancel(); seq.current++; setRunning(false); setOut(null); setErr(null); }, []);
   /** Required options that are still empty, by label. */
-  const missing = useMemo(() => tool.options.filter((f) => f.ui?.required && !String(opts[f.key] ?? "").trim()).map((f) => f.label), [tool, opts]);
+  const missing = useMemo(() => [...(ui.layout === "document" && takesText && !ui.input!.optional && !text.trim() ? [ui.input!.label] : []), ...tool.options.filter((f) => f.ui?.required && (f.ui.control === "details" ? !String(opts[f.key]).includes("|") : !String(opts[f.key] ?? "").trim())).map((f) => f.label)], [tool, ui, opts, takesText, text]);
   /** A document nobody has started shows a finished sample instead of an empty page. */
   const sample = ui.layout === "document" && missing.length > 0 && !touched;
-  const enough = files.length >= min || (takesText && text.trim() !== "");
-  const canRun = sample || (missing.length === 0 && ((!takesText && !takesFiles) || (takesFiles && !takesText ? files.length >= min : enough)));
+  const canRun = sample || (missing.length === 0 && ((!takesText && !takesFiles) || (takesText && (ui.input!.optional || text.trim() !== "")) || (takesFiles && files.length >= (takesText ? Math.max(1, min) : min))));
+  /** While settings change only the picture on screen is worked on; the rest follow on download. */
+  const eachOne = ui.each === true && files.length > 1, at = Math.min(cur, Math.max(0, files.length - 1));
 
-  const execute = useCallback(async (t: string, f: FileInput[], o: Options, isSample = false) => {
-    run.current?.cancel(); const mine = ++seq.current, at = performance.now();
+  // An emptied number means "use the default", not NaN.
+  const cleaned = useCallback((o: Options): Options => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" && !Number.isFinite(v) ? tool.options.find((x) => x.key === k)!.default : v])), [tool]);
+  const inputOf = useCallback((t: string, f: FileInput[]) => ({ text: takesText ? t : tool.accepts.text ? "" : undefined, files: takesFiles ? f.map((x) => ({ ...x })) : undefined }), [tool, takesText, takesFiles]);
+  /** What a finished sample looks like: the example, over the tool's own defaults for anything the page starts empty. */
+  const shown = useMemo<Options>(() => ({ ...Object.fromEntries(tool.options.filter((f) => ui.start && f.key in ui.start).map((f) => [f.key, f.default])), ...tool.example?.options }), [tool, ui]);
+  const execute = useCallback(async (t: string, f: FileInput[], o: Options, isSample = false, only: number | null = null) => {
+    run.current?.cancel(); const mine = ++seq.current, began = performance.now();
     setRunning(true); setErr(null); setProg(0); setProgMsg("");
-    // An emptied number means "use the default", not NaN.
-    const clean = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" && !Number.isFinite(v) ? tool.options.find((x) => x.key === k)!.default : v]));
-    const r = (run.current = runTool(tool.id, { text: takesText ? t : undefined, files: takesFiles ? f.map((x) => ({ ...x })) : undefined }, clean, (p, m) => { if (mine === seq.current) { setProg(p); setProgMsg(m ?? ""); } }));
+    const clean = cleaned(o);
+    const r = (run.current = runTool(tool.id, inputOf(t, only === null ? f : [f[only]!]), clean, (p, m) => { if (mine === seq.current) { setProg(p); setProgMsg(m ?? ""); } }));
     try {
       const res = await r.promise; if (mine !== seq.current) return;
-      setOut(res); setRanWith({ text: t, files: f, opts: o, ms: performance.now() - at, sample: isSample }); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT));
+      setOut(res); setRanWith({ text: t, files: f, opts: o, only, ms: performance.now() - began, sample: isSample }); setRunning(false); window.dispatchEvent(new Event(RAN_EVENT));
     } catch (e) {
       if (mine !== seq.current) return; setRunning(false); if (isCancel(e)) return;
       setErr({ message: (e as Error).message, known: (e as Error).name === "ToolError" }); setOut(null);
     }
-  }, [tool, takesText, takesFiles]);
+  }, [tool, inputOf, cleaned]);
 
-  const fresh = !!ranWith && ranWith.opts === opts && ranWith.files === files && (!takesText || ranWith.text === text);
+  const fresh = !!ranWith && ranWith.opts === opts && ranWith.files === files && ranWith.only === (eachOne ? at : null) && (!takesText || ranWith.text === text);
   /** Live tools: something changed and the new result is not here yet, so the one on screen must not be copied. */
   const behind = live && !!out && !fresh && !ranWith?.sample;
   const stale = !!out && !running && !fresh && !live;
@@ -57,17 +68,19 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
     if (!auto) return;
     if (!canRun) { if (live && ui.layout !== "document") reset(); return; }
     if (sample ? !!out && !touched : fresh) return;
-    const h = setTimeout(() => void execute(text, files, sample ? { ...opts, ...tool.example?.options } : opts, sample), !out && !text ? 0 : ui.layout === "document" ? DRAW_MS : live ? LIVE_MS : 300);
+    const h = setTimeout(() => void execute(sample ? (tool.example?.text ?? text) : text, files, sample ? { ...opts, ...shown } : opts, sample, eachOne ? at : null), !out && !text ? 0 : ui.layout === "document" ? DRAW_MS : live ? LIVE_MS : 300);
     return () => clearTimeout(h);
     // `out` and `fresh` follow from the values below; listing them would start the same run twice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, canRun, sample, text, files, opts, execute, reset, live]);
+  }, [auto, canRun, sample, text, files, opts, shown, at, eachOne, execute, reset, live]);
 
-  const setText = (t: string) => { setTextState(t); if (!t) setNote(null); };
+  const setText = (t: string) => { setTouched(true); setTextState(t); if (!t) setNote(null); };
+  /** On these pages a file is shown as a file, even when it could be read as text. */
+  const keepsFiles = ui.layout === "file" || ui.layout === "visual";
   const addFiles = useCallback(async (list: File[]) => {
     // Reading comes first, so a wrong type never costs the files that are already there.
     const { files: fs, rejected } = await readFiles(list, tool), notes = [...rejected], one = fs[0]; if (!one) { setNote(notes.length ? `${notes.join(". ")}.` : null); return; }
-    if (takesText && (!takesFiles || textual(one.name, one.type))) {
+    if (takesText && (!takesFiles || (textual(one.name, one.type) && !keepsFiles))) {
       if (one.size > 5_000_000) notes.push(`${one.name} is large, so only its first 5 MB was loaded`);
       setNote(notes.length ? `${notes.join(". ")}.` : null); setTextState(one.blob ? await one.blob.slice(0, 5_000_000).text() : new TextDecoder().decode(one.bytes.slice(0, 5_000_000))); return;
     }
@@ -76,7 +89,7 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
     const room = max === 1 ? 1 : max - filesRef.current.length; if (good.length > room) notes.push(max === 1 ? `One file at a time, so only ${good[0]!.name} was added` : `Up to ${max} files at a time, so ${good.length - room} ${good.length - room === 1 ? "was" : "were"} left out`);
     setNote(notes.length ? `${notes.join(". ")}.` : null); if (!good.length) return;
     setErr(null); setFiles((cur) => (max === 1 ? good.slice(0, 1) : [...cur, ...good].slice(0, max)));
-  }, [takesText, takesFiles, tool, max]);
+  }, [takesText, takesFiles, keepsFiles, tool, max]);
 
   const removeFile = (i: number) => { setNote(null); setErr(null); const n = files.filter((_, j) => j !== i); if (n.length < min) reset(); setFiles(n); };
   const moveFile = (from: number, to: number) => { if (from === to || to < 0 || to >= files.length) return; setFiles((cur) => { const n = [...cur], [m] = n.splice(from, 1); n.splice(to, 0, m!); return n; }); };
@@ -87,22 +100,26 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
   const tryExample = async () => {
     const ex = tool.example; if (!ex) return; setNote(null);
     try {
-      const list = ex.file && takesFiles ? await import("@flick/tools/src/example-files").then((m) => Promise.all([ex.file!].flat().map(m.exampleFile))) : null;
-      if (ex.options) { setTouched(true); setOpts((o) => ({ ...o, ...ex.options })); }
-      if (ex.text !== undefined && takesText) setTextState(ex.text);
+      const list = ex.file && takesFiles ? await Promise.all([ex.file].flat().map(pageExample)) : null;
+      if (ex.options || ui.start) { setTouched(true); setOpts((o) => ({ ...o, ...(ui.layout === "document" ? shown : ex.options) })); }
+      if (ex.text !== undefined && takesText) { setTouched(true); setTextState(ex.text); }
       if (list) { reset(); const fs = list.slice(0, max).map((f, i) => (list.length > 1 ? { ...f, name: f.name.replace(/(\.\w+)$/, ` ${i + 1}$1`) } : f)); setFiles(fs); }
     } catch (e) { toast(`Could not load the example: ${(e as Error).message}`); }
   };
 
-  const go = () => { if (canRun && !running) void execute(text, files, sample ? { ...opts, ...tool.example?.options } : opts, sample); };
+  /** Everything at once, for a download, without touching what is on screen. */
+  const runAll = async () => { setRunning(true); setProg(0); const r = (run.current = runTool(tool.id, inputOf(text, files), cleaned(opts), (p, m) => { setProg(p); setProgMsg(m ?? ""); })); try { return await r.promise; } catch (e) { if (!isCancel(e)) setErr({ message: (e as Error).message, known: (e as Error).name === "ToolError" }); return null; } finally { setRunning(false); } };
+  const go = () => { if (canRun && !running) void execute(sample ? (tool.example?.text ?? text) : text, files, sample ? { ...opts, ...shown } : opts, sample, eachOne ? at : null); };
   const goRef = useRef(go); goRef.current = go;
   const addRef = useRef(addFiles); addRef.current = addFiles;
 
   useEffect(() => {
     pushRecent(tool.id); const p = takePending(), f = p[0];
-    if (f) { if (takesText && textual(f.name, f.type)) setTextState(new TextDecoder().decode(f.bytes.slice(0, 5_000_000))); else setFiles(p.slice(0, max)); }
+    if (!f && ui.input?.start) setTextState(dated(ui.input.start));
+    if (Object.values(ui.start ?? {}).some((v) => typeof v === "string" && v.includes("{"))) setOpts((o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "string" ? dated(v) : v])));
+    if (f) { if (takesText && textual(f.name, f.type) && !keepsFiles) setTextState(new TextDecoder().decode(f.bytes.slice(0, 5_000_000))); else setFiles(p.slice(0, max)); }
     return () => run.current?.cancel();
-  }, [tool, takesText, max]);
+  }, [tool, ui, takesText, keepsFiles, max]);
 
   // Cmd/Ctrl+Enter, and files dropped or pasted anywhere on the page. Anything that handles the event itself calls preventDefault first.
   useEffect(() => {
@@ -119,7 +136,7 @@ export function useToolSession(tool: ToolDefinition, preset?: Options) {
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("dragenter", enter); window.removeEventListener("dragleave", leave); window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); window.removeEventListener("paste", paste); };
   }, [takesFiles, takesText]);
 
-  return { tool, ui, text, setText, files, addFiles, removeFile, moveFile, opts, setOpt, out, err, note, setNote, running, prog, progMsg, stale, behind, sample, sampleShown: !!ranWith?.sample, missing, touched, min, max, takesText, takesFiles, live, canRun, go, cancel: () => run.current?.cancel(), again, tryExample, pageOver };
+  return { tool, ui, cur: at, setCur, eachOne, runAll, text, setText, files, addFiles, removeFile, moveFile, opts, setOpt, out, err, note, setNote, running, prog, progMsg, stale, behind, sample, sampleShown: !!ranWith?.sample, missing, touched, min, max, takesText, takesFiles, live, canRun, go, cancel: () => run.current?.cancel(), again, tryExample, pageOver };
 }
 export type Session = ReturnType<typeof useToolSession>;
 

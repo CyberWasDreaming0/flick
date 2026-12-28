@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { liteRegistry } from "../lite";
+import { noopCtx, registry } from "../index";
 import { UI } from ".";
 import { LAYOUT_OF, LAYOUT_PLAN } from "./layouts";
 
@@ -28,5 +29,20 @@ describe("tool pages", () => {
     }
   });
   it("buttons name the task, not the machinery", () => { for (const [id, u] of Object.entries(UI)) expect(/^(run|generate|submit|process|go|ok)$/i.test(u.action), id).toBe(false); });
-  it("a tool that is fed something says what to feed it", () => { for (const [id, u] of Object.entries(UI)) { const a = byId.get(id)!.accepts; if (a.text || a.mime?.length) expect(u.input?.label, id).toBeTruthy(); } });
+  it("a tool that is fed something says what to feed it", () => { for (const [id, u] of Object.entries(UI)) if (byId.get(id)!.accepts.mime?.length) expect(u.input?.label, id).toBeTruthy(); });
+  it("a page without a text box belongs to a tool that works without text", async () => {
+    for (const [id, u] of Object.entries(UI)) {
+      const t = byId.get(id)!; if (!t.accepts.text || (u.input && u.input.control !== "none") || t.needsBrowser) continue;
+      const out = await registry.get(id)!.run({ text: "" }, { ...Object.fromEntries(t.options.map((o) => [o.key, o.default])), ...t.example?.options }, noopCtx()); expect(out.text || out.files?.length, id).toBeTruthy();
+    }
+  }, 60_000);
+  it("pickers, swaps and key rows use real options", () => {
+    for (const [id, u] of Object.entries(UI)) {
+      const keys = new Set(byId.get(id)!.options.map((o) => o.key)), p = u.picker as Record<string, unknown> | undefined;
+      for (const [k, v] of Object.entries(p ?? {})) if (k !== "kind" && typeof v === "string") expect(keys.has(v), `${id}: picker ${k}`).toBe(true);
+      for (const k of u.swap ?? []) expect(keys.has(k), `${id}: swap ${k}`).toBe(true);
+      if (u.input?.control === "pair") expect(u.input.pair, id).toBeTruthy(); if (u.input?.control === "rows") expect(u.input.columns?.length, id).toBeTruthy();
+      if (u.each) expect(byId.get(id)!.accepts.max ?? 50, id).toBeGreaterThan(1);
+    }
+  });
 });

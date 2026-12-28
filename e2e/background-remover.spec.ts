@@ -23,7 +23,7 @@ async function ball(page: Page): Promise<Buffer> {
   return Buffer.from(bytes);
 }
 /** A computer asks before it downloads a big model. These tests choose the small one that ships with the site. */
-const small = (page: Page) => page.getByRole("button", { name: /Use a smaller one instead/ }).click();
+const small = async (page: Page) => { await page.getByRole("radio", { name: /Quick/ }).check(); await page.getByRole("button", { name: "Remove background" }).click(); };
 const alphaAt = (page: Page, fx: number, fy: number) => page.evaluate(async ([x, y]) => {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));   // let the preview repaint first
   const c = document.querySelector("canvas.bgr-canvas") as HTMLCanvasElement, d = c.getContext("2d")!.getImageData(Math.round(c.width * x!), Math.round(c.height * y!), 1, 1).data; return d[3]!;
@@ -65,21 +65,27 @@ test("asks before a big download, keeps the choice of quality, and falls back to
   let asked = 0; page.on("request", (r) => { if (/huggingface/.test(r.url())) asked++; });
   await page.goto("/tools/background-remover/");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "ball.png", mimeType: "image/png", buffer: await ball(page) });
-  await expect(page.getByText("One download first: 94 MB")).toBeVisible(); expect(asked).toBe(0);
-  await page.getByRole("button", { name: "Download and remove background" }).click();
+  await expect(page.getByRole("radio", { name: /Better edges.*94 MB/ })).toBeChecked(); await expect(page.getByRole("radio")).toHaveCount(2); expect(asked).toBe(0);
+  await page.getByRole("button", { name: "Remove background" }).click();
   await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 }); expect(asked).toBeGreaterThan(0); await expect(page.getByText("The better version could not be downloaded")).toBeVisible();
-  const modes = await settings(page); await expect(page.locator(".bgr-used")).toHaveText("This picture used the Small model.");
-  await expect(modes.getByRole("button")).toHaveText(["Auto", "Small", "Lite", "Full"]); await expect(modes.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
-  await modes.getByRole("button", { name: "Lite" }).click(); await expect(page.locator(".bgr-note")).toContainText("94 MB"); await page.reload(); await page.waitForSelector("html[data-ready]", { state: "attached" });
+  const modes = await settings(page); await expect(page.locator(".bgr-used")).toHaveText("This picture used the Quick version.");
+  await expect(modes.getByRole("button")).toHaveText(["Auto", "Quick", "Better edges", "Finest edges"]); await expect(modes.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
+  await modes.getByRole("button", { name: "Better edges" }).click(); await expect(page.locator(".bgr-note")).toContainText("94 MB"); await page.reload(); await page.waitForSelector("html[data-ready]", { state: "attached" });
   await page.locator('input[type="file"]').first().setInputFiles({ name: "ball.png", mimeType: "image/png", buffer: await ball(page) }); await small(page); await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 });
-  await expect((await settings(page)).getByRole("button", { name: "Small" })).toHaveAttribute("aria-pressed", "true");
+  await expect((await settings(page)).getByRole("button", { name: "Quick" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("after the quick version, better edges are one press away", async ({ page }) => {
+  await page.goto("/tools/background-remover/"); await page.getByRole("button", { name: /Try it with this one/ }).click(); await small(page);
+  await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 }); await page.getByRole("button", { name: /Get better edges/ }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("gb:bg:v2"))).toBe("lite");
 });
 
 test("a large download says its size and can be swapped for Lite while it runs", async ({ page }) => {
   await page.context().unroute(/huggingface\.co|\.hf\.co/); await page.context().route(/huggingface\.co|\.hf\.co/, (r) => r.request().url().includes("naddy24") ? undefined : r.abort());   // Full hangs, Lite fails at once
   await page.addInitScript(() => localStorage.setItem("gb:bg:v2", "full")); await page.goto("/tools/background-remover/");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "ball.png", mimeType: "image/png", buffer: await ball(page) });
-  await expect(page.getByText("One download first: 451 MB")).toBeVisible(); await page.getByRole("button", { name: "Download and remove background" }).click();
+  await expect(page.getByRole("radio", { name: /Finest edges.*451 MB/ })).toBeChecked(); await page.getByRole("button", { name: "Remove background" }).click();
   await page.waitForSelector(".ocr-thumb-n i[data-state=loading]"); await page.getByRole("button", { name: "Use a smaller one instead (94 MB)" }).click();
   await page.waitForSelector(".ocr-thumb-n i[data-state=done]", { timeout: 120_000 }); expect(await alphaAt(page, 0.5, 0.52)).toBeGreaterThan(200);
 });

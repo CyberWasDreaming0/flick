@@ -26,6 +26,9 @@ export interface OutputFile {
 export const LAYOUTS = ["file", "visual", "text", "calculator", "generator", "document", "check", "lookup", "editor"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
+/** One column of a small table. `optional` cells may stay empty. */
+export interface RowColumn { label: string; placeholder?: string; numeric?: boolean; start?: string; optional?: boolean }
+
 /** How an option is shown. Nothing here changes what the tool does, so workflows and the wheel can ignore it. */
 export interface FieldUi {
   /** One short sentence under the control. */
@@ -41,11 +44,15 @@ export interface FieldUi {
   /** Show only while another option has one of these values. */
   showIf?: { key: string; is: (string | number | boolean)[] };
   /** Which control to use. Without it the kind decides: a select of up to four short choices becomes buttons. */
-  control?: "select" | "slider" | "stepper" | "money" | "percent" | "date" | "month" | "time" | "chip" | "rows";
+  control?: "select" | "slider" | "stepper" | "money" | "percent" | "date" | "month" | "time" | "chip" | "rows" | "color" | "colors" | "details";
   /** Slider reach when it is narrower than what may be typed, and what its two ends mean. */
   slider?: { min: number; max: number; step?: number; ends?: [string, string] };
   /** For control "rows": the columns of a "a | b | c" list. */
-  columns?: { label: string; placeholder?: string; numeric?: boolean; start?: string }[];
+  columns?: RowColumn[];
+  /** For control "details": a form over text made of "key: value" lines and "a | b | c" item lines. */
+  form?: { fields: { key: string; label: string; placeholder?: string; type?: "date" | "area" }[]; items: string; columns: RowColumn[] };
+  /** Values offered while typing. Anything else may still be typed. */
+  suggest?: string[];
   /** A number that means "leave it alone". It is shown as an empty box. */
   blank?: number;
   /** A select shown inside this number's box. `per` keeps the amount the same when the unit changes (12 months = 1 year). */
@@ -88,6 +95,8 @@ export type ResultView =
   | { kind: "verdict"; tone: Tone; title: string; detail?: string; score?: { value: number; max: number }; points?: { tone: Tone; text: string }[]; tips?: string[]; note?: string }
   /** Generators: things to copy one by one. */
   | { kind: "list"; items: string[]; note?: string; tone?: Tone }
+  /** Reference tools: entries to scan and copy. `code` is what gets copied. */
+  | { kind: "entries"; items: { title: string; detail?: string; code?: string }[] }
   /** Files: the one fact that matters. */
   | { kind: "headline"; title: string; detail?: string };
 
@@ -123,7 +132,32 @@ export interface ToolUi {
   /** Instant tools answer as you type or move a slider, without a button. */
   live?: boolean;
   /** What to give it. `label` is the drop area's title or the text box's label. */
-  input?: { label: string; more?: string; placeholder?: string; control?: "secret" };
+  input?: {
+    label: string; more?: string; placeholder?: string;
+    /** `secret` hides it, `line` is one growing line, `date` and `time` are pickers, `pair` is two boxes (or two dates) sent as two lines, `rows` is a table of "a | b | c" lines, `none` means this tool reads no text at all. */
+    control?: "secret" | "line" | "date" | "time" | "pair" | "rows" | "none";
+    /** For `pair`: what each box is called, and whether they are dates. */
+    pair?: { labels: [string, string]; date?: boolean };
+    columns?: RowColumn[];
+    /** What separates the cells of a line. " | " otherwise. */
+    sep?: string;
+    /** The tool works without it. */
+    optional?: boolean;
+    /** Filled in from the start so an answer is on screen at once. {today}, {today+30} and {now} are worked out on the page. */
+    start?: string; help?: string;
+  };
+  /** Try each picture on its own while settings change, and do all of them on download. For tools that treat files separately. */
+  each?: boolean;
+  /** Which line of a text answer is the answer: the start of its label. The first one is used otherwise. */
+  key?: string;
+  /** How to show text that comes out: laid out as a report, one copyable line each, as a table (CSV), or plain. Calculators and checks default to `report`. */
+  show?: "report" | "list" | "table" | "text";
+  /** Point at the thing instead of typing numbers. It fills in the named options, which stay available as boxes. */
+  picker?: { kind: "box"; x: string; y: string; w: string; h: string; when?: { key: string; is: (string | number | boolean)[] } } | { kind: "boxes"; key: string } | { kind: "pages"; key: string } | { kind: "order"; key: string } | { kind: "trim"; start: string; end: string };
+  /** What a CSS tool is shown on. */
+  preview?: "box" | "text" | "button" | "background" | "blob" | "colors";
+  /** Two options that can be swapped with one press, such as "from" and "to". */
+  swap?: [string, string];
   /** What will come out, shown before there is a result. */
   empty: string;
   /** Section order for documents. `open` sections start unfolded. */

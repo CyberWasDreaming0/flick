@@ -1,18 +1,20 @@
 "use client";
 /** Reusable previews: file thumbnails for inputs, and a result viewer (before/after, PDF pages, code, CSV table, swatches, fingerprint) for outputs. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PixelIcon } from "./pixel";
 import { runTool } from "@/lib/runner";
 import { formatBytes } from "@/lib/format";
 import { platform } from "@/lib/platform";
 
-export interface PFile { name: string; type?: string; mime?: string; bytes: Uint8Array }
-export type Kind = "image" | "pdf" | "text" | "other";
+export interface PFile { name: string; type?: string; mime?: string; bytes: Uint8Array; blob?: Blob }
+export type Kind = "image" | "pdf" | "audio" | "video" | "text" | "other";
 
 const mimeOf = (f: PFile) => f.mime ?? f.type ?? "";
 export function kindOf(f: PFile): Kind {
   const m = mimeOf(f), n = f.name;
   if (m.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(n)) return "image";
+  if (m.startsWith("audio/") || /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus)$/i.test(n)) return "audio";
+  if (m.startsWith("video/") || /\.(mp4|webm|mov|mkv|m4v)$/i.test(n)) return "video";
   if (m === "application/pdf" || /\.pdf$/i.test(n)) return "pdf";
   if (m.startsWith("text/") || /json|csv|xml|yaml/.test(m) || /\.(txt|md|json|csv|tsv|ya?ml|xml|html|css|js|ts|log)$/i.test(n)) return "text";
   return "other";
@@ -23,7 +25,7 @@ export function useObjectUrl(f: PFile | null | undefined) {
   const [url, set] = useState<string | null>(null);
   useEffect(() => {
     if (!f) { set(null); return; }
-    const u = URL.createObjectURL(new Blob([f.bytes as BlobPart], { type: mimeOf(f) || undefined }));
+    const u = URL.createObjectURL(f.blob ?? new Blob([f.bytes as BlobPart], { type: mimeOf(f) || undefined }));
     set(u);
     return () => URL.revokeObjectURL(u);
   }, [f]);
@@ -36,24 +38,25 @@ const queue: (() => void)[] = [];
 
 /** Renders the first pages of a PDF through the same worker-run tool the app already ships. */
 export function usePdfPages(f: PFile | null | undefined, pages = 3, scale = 0.6) {
-  const [state, set] = useState<{ urls: string[]; error?: boolean; busy: boolean }>({ urls: [], busy: !!f });
+  const [state, set] = useState<{ urls: string[]; error?: boolean; busy: boolean }>({ urls: [], busy: !!f }), shown = useRef<string[]>([]);
   useEffect(() => {
     if (!f) return;
-    let dead = false, made: string[] = [];
-    set({ urls: [], busy: true });
+    let dead = false;
+    set((o) => ({ urls: o.urls, busy: true }));   // the old pages stay until the new ones are drawn, so a live preview does not blink
     let r: ReturnType<typeof runTool> | null = null;
     const start = () => {
       rendering++;
-      r = runTool("pdf-to-images", { files: [{ name: f.name, type: "application/pdf", size: f.bytes.length, bytes: f.bytes }] }, { format: "image/jpeg", scale, pages: "", first: pages });
+      r = runTool("pdf-to-images", { files: [{ name: f.name, type: "application/pdf", size: f.blob?.size ?? f.bytes.length, bytes: f.bytes, blob: f.blob }] }, { format: "image/jpeg", scale, pages: "", first: pages });
       void r.promise.then((o) => {
         if (dead) return;
-        made = (o.files ?? []).map((x) => URL.createObjectURL(new Blob([x.bytes as BlobPart], { type: x.mime })));
-        set({ urls: made, busy: false });
+        const made = (o.files ?? []).map((x) => URL.createObjectURL(new Blob([x.bytes as BlobPart], { type: x.mime })));
+        shown.current.forEach((u) => URL.revokeObjectURL(u)); shown.current = made; set({ urls: made, busy: false });
       }).catch(() => { if (!dead) set({ urls: [], busy: false, error: true }); }).finally(() => { rendering--; queue.shift()?.(); });
     };
     if (rendering < 3) start(); else queue.push(start);
-    return () => { dead = true; const q = queue.indexOf(start); if (q >= 0) queue.splice(q, 1); r?.cancel(); made.forEach((u) => URL.revokeObjectURL(u)); };
+    return () => { dead = true; const q = queue.indexOf(start); if (q >= 0) queue.splice(q, 1); r?.cancel(); };
   }, [f, pages, scale]);
+  useEffect(() => () => shown.current.forEach((u) => URL.revokeObjectURL(u)), []);
   return state;
 }
 
@@ -174,7 +177,7 @@ export function PdfPages({ file, pages = 4 }: { file: PFile; pages?: number }) {
   const { urls, busy, error } = usePdfPages(file, pages, 0.5);
   return (
     <div className="pv-pages" tabIndex={0} role="group" aria-label={`Pages of ${file.name}`}>
-      {busy && Array.from({ length: 2 }, (_, i) => <span key={i} className="skeleton pv-page" />)}
+      {busy && !urls.length && Array.from({ length: 2 }, (_, i) => <span key={i} className="skeleton pv-page" />)}
       {urls.map((u, i) => <img key={u} className="pv-page" src={u} alt={`${file.name}, page ${i + 1}`} style={{ animationDelay: `${i * 60}ms` }} />)}
       {error && <span className="faint">Preview unavailable for this PDF.</span>}
     </div>

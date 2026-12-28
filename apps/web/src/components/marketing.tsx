@@ -1,5 +1,6 @@
 "use client";
 import { openFeedback } from "@/lib/feedback";
+import { CoffeeButton } from "./coffee";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Reveal } from "./reveal";
@@ -59,6 +60,7 @@ export function SiteNav({ current }: { current?: "download" | "tools" }) {
         <Link href="/tools/" aria-current={current === "tools" ? "page" : undefined}>tools</Link>
         <Link href="/workflows/">workflows</Link>
         <button type="button" className="l-feedback" onClick={() => openFeedback()}><PixelIcon name="chat" size={16} /><span>feedback</span></button>
+        <CoffeeButton compact />
         <ThemeToggle />
         <Link href="/home/" className="l-pill-dark">open app<PixelIcon name="arrowUpRight" size={14} /></Link>
       </nav>

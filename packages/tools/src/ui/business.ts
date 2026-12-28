@@ -28,4 +28,11 @@ export const businessUi: UiFile = {
       footer: { label: "Message at the bottom", group: "UPI QR code and footer" },
     },
   },
+  "receipt-generator": {
+    layout: "document", action: "Download receipt", working: "Drawing your receipt", live: true, groups: [{ name: "Receipt", open: true }, { name: "Tax and money" }],
+    start: { details: "date: {today}" }, input: { label: "Receipt", control: "none" },
+    empty: "A paid receipt as a PDF.", next: ["simple-bill-generator", "invoice-generator"],
+    fields: { details: { label: "What was sold", group: "Receipt", required: true, control: "details", form: { items: "What was sold", columns: [{ label: "Item", placeholder: "Flat white" }, { label: "How many", numeric: true, start: "1" }, { label: "Price each", numeric: true, placeholder: "3.50" }], fields: [{ key: "from", label: "Your name or business", placeholder: "Corner Cafe\n4 Market Square", type: "area" }, { key: "to", label: "Customer", type: "area" }, { key: "number", label: "Receipt number", placeholder: "R-1001" }, { key: "date", label: "Date", type: "date" }, { key: "paidby", label: "Paid by", placeholder: "Card" }, { key: "notes", label: "Note", placeholder: "Thank you!" }] } },
+      currency: { label: "Currency sign", group: "Tax and money" }, taxRate: { label: "Tax", unit: "%", group: "Tax and money" }, discount: { label: "Discount", group: "Tax and money", placeholder: "10% or 5.00" } },
+  },
 };

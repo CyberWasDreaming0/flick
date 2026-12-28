@@ -3,11 +3,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { OutputFile, ResultView, Tone, ToolOutput } from "@flick/core";
 import { PixelIcon } from "../pixel";
 import { useApp } from "../app";
-import { Compare, kindOf, PdfPages, ResultPreview, Thumb, useObjectUrl } from "../preview";
+import { Compare, kindOf, Thumb, useObjectUrl } from "../preview";
 import { downloadOutput, downloadZip } from "@/lib/files";
 import { platform } from "@/lib/platform";
 import { formatBytes } from "@/lib/format";
 import type { Session } from "./use-session";
+import { TextResult } from "./report";
+import { Peek } from "./visual";
 
 /** Copies and says so in the button itself. */
 export function CopyButton({ text, label = "Copy", main, small, name, wait }: { text: string; wait?: boolean; label?: string; main?: boolean; small?: boolean; name?: string }) {
@@ -21,7 +23,7 @@ export function useSave() {
 }
 
 const TONE_ICON = { good: "check", ok: "alert", bad: "x" } as const;
-function Mark({ tone }: { tone: Tone }) { return <span className="tk-mark" data-tone={tone} aria-hidden="true"><PixelIcon name={TONE_ICON[tone]} size={16} /></span>; }
+export function Mark({ tone }: { tone: Tone }) { return <span className="tk-mark" data-tone={tone} aria-hidden="true"><PixelIcon name={TONE_ICON[tone]} size={16} /></span>; }
 
 /** One large answer, what it is made of, then the details. */
 export function Answer({ view, text, wait }: { view: Extract<ResultView, { kind: "answer" }>; text?: string; wait?: boolean }) {
@@ -64,26 +66,27 @@ export function FileResult({ s }: { s: Session }) {
   const save = useSave(), out = s.out!, files = out.files ?? [], many = files.length > 1, head = out.view?.kind === "headline" ? out.view : null;
   const one = files[0], src = s.files.length === 1 && s.files[0]!.bytes.length ? s.files[0]! : null;
   const before = useObjectUrl(src && one && !many && kindOf(src) === "image" && kindOf(one) === "image" ? src : null), after = useObjectUrl(before && one ? one : null);
-  if (!one) return <ResultPreview toolId={s.tool.id} out={out} inputs={s.files} />;
+  if (!one) return <TextResult s={s} out={out} />;
   return (
     <div className="tk-done">
       <div className="tk-done-top"><Mark tone="good" /><div><strong>{head?.title ?? (many ? `${files.length} files are ready` : "Your file is ready")}</strong><p>{head?.detail ?? (many ? formatBytes(files.reduce((n, f) => n + f.bytes.length, 0)) : `${one.name} · ${formatBytes(one.bytes.length)}`)}</p></div></div>
       <button type="button" className="btn btn-primary tk-main" data-main-action disabled={s.stale} onClick={() => void (many ? save.all(files) : save.one(one))}><PixelIcon name="download" size={18} />{many ? `Download all ${files.length} as a ZIP` : "Download"}</button>
-      {before && after ? <Compare before={before} after={after} beforeLabel="Before" afterLabel="After" /> : !many && kindOf(one) === "pdf" ? <PdfPages file={one} /> : null}
+      {before && after ? <Compare before={before} after={after} beforeLabel="Before" afterLabel="After" /> : !many && one && !many && kindOf(one) !== "other" && kindOf(one) !== "text" ? <div className="tk-stage"><Peek file={one} /></div> : null}
+      {out.text && !out.view && <TextResult s={s} out={{ text: out.text }} />}
       {many && <ul className="tk-files">{files.slice(0, 60).map((f, i) => { const was = s.files.length === files.length ? s.files[i]!.size : 0; return <li key={`${f.name}-${i}`}><Thumb file={f} /><span className="tk-name" title={f.name}>{f.name}</span><span className="tk-size">{was > f.bytes.length ? `${formatBytes(was)} → ` : ""}{formatBytes(f.bytes.length)}</span><button type="button" className="icon-btn" aria-label={`Download ${f.name}`} title="Download" onClick={() => void save.one(f)}><PixelIcon name="download" size={18} /></button></li>; })}</ul>}
     </div>
   );
 }
 
 /** Text out, with Copy always in the same place. */
-export function TextOut({ out, download, wait }: { out: ToolOutput; download: string; wait?: boolean }) {
+export function TextOut({ out, download, wait, diff, plain, label }: { out: ToolOutput; download: string; wait?: boolean; /** Lines that start with + or - are coloured. */ diff?: boolean; /** No heading: it sits under a picture of the same thing. */ plain?: boolean; label?: string }) {
   const text = out.text ?? "", cut = text.length > 200_000, size = text.length.toLocaleString("en-US"), lines = text.split("\n").length;
   return (
     <>
-      <div className="tk-pane-top"><h2>Result</h2><span className="tk-size">{lines} {lines === 1 ? "line" : "lines"} · {size} characters</span></div>
-      <pre className="tk-out" tabIndex={0} aria-label="Result text">{cut ? text.slice(0, 200_000) : text}</pre>
+      {!plain && <div className="tk-pane-top"><h2>Result</h2><span className="tk-size">{lines} {lines === 1 ? "line" : "lines"} · {size} characters</span></div>}
+      <pre className="tk-out" tabIndex={0} aria-label="Result text">{diff && /^[+~-] /m.test(text) ? text.slice(0, 200_000).split("\n").map((l, i) => <span key={i} className="pv-dl" data-k={l.startsWith("+ ") ? "add" : l.startsWith("- ") ? "del" : ""}>{l}{"\n"}</span>) : cut ? text.slice(0, 200_000) : text}</pre>
       {cut && <p className="tk-note">Only the first part is shown here. Copy and Download give you all of it.</p>}
-      <div className="tk-pane-act"><CopyButton text={text} main wait={wait} /><button type="button" className="btn btn-secondary" disabled={wait} onClick={() => void platform.saveFile(download, "text/plain", new TextEncoder().encode(text))}><PixelIcon name="download" size={18} />Download</button></div>
+      <div className="tk-pane-act"><CopyButton text={text} main wait={wait} label={label} /><button type="button" className="btn btn-secondary" disabled={wait} onClick={() => void platform.saveFile(download, "text/plain", new TextEncoder().encode(text))}><PixelIcon name="download" size={18} />Download</button></div>
     </>
   );
 }

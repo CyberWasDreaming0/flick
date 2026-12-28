@@ -36,8 +36,8 @@ async function saved(page: Page, press: () => Promise<unknown>) { const [d] = aw
 const first = (page: Page) => saved(page, () => page.locator(".result .filerow").first().getByRole("button", { name: "Save" }).click());
 /** Length, size and streams, read by ffprobe where it is installed. */
 function probe(b: Buffer, ext: string): { format: { duration?: string }; streams: { codec_type: string; width?: number; height?: number }[] } | null { const f = join(mkdtempSync(join(tmpdir(), "flick-")), `x.${ext}`); writeFileSync(f, b); try { return JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_format", "-show_streams", "-of", "json", f]).toString()); } catch (e) { if ((e as { code?: string }).code === "ENOENT") return null; throw e; } }
-const calm = async (page: Page) => { await page.evaluate(async () => { await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))); });   // the coffee nudge fades in when it likes
-  const r = await new AxeBuilder({ page }).exclude(".nudge").withTags(["wcag2a", "wcag2aa"]).analyze(); expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]!.target}`)).toEqual([]); };
+const calm = async (page: Page) => { await page.evaluate(async () => { await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))); });   // axe would measure a fade half way
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze(); expect(r.violations.map((v) => `${v.id}: ${v.nodes[0]!.target}`)).toEqual([]); };
 
 test.describe.configure({ mode: "parallel" });
 test("merge videos joins clips of different shapes", async ({ page }) => {

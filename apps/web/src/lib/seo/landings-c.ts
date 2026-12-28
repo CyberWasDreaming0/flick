@@ -69,7 +69,7 @@ export const LANDINGS_C: LandingCopy[] = [
     h1: "A free background remover with no limits",
     intro: "Paid background removers charge for full resolution or add a watermark to free results. This one runs on your own device, so there is no per-picture cost: save full-size PNGs, process a batch and download them as a ZIP.",
     steps: ["Drop up to 40 pictures.", "Agree to the one-time model download. Its size is shown, and you can choose a smaller one.", "Use Fix the edges on any picture that needs it.", "Download each picture, or all of them as a ZIP."],
-    faq: [["Is the output full resolution?", "Yes. The size starts at Same as the photo, and the mask is applied to your full-size picture."], ["Is there a daily limit?", "No."], ["How does the quality compare?", "It uses BiRefNet, an open model that keeps soft edges such as hair and fur. Glass and cluttered scenes can still need the brush."], ["How big is the download?", "The model is 94 MB (Lite) or 451 MB (Full), downloaded once from Hugging Face and kept by your browser. Your pictures are never sent anywhere."]],
+    faq: [["Is the output full resolution?", "Yes. The size starts at Same as the photo, and the mask is applied to your full-size picture."], ["Is there a daily limit?", "No."], ["How does the quality compare?", "It uses BiRefNet, an open model that keeps soft edges such as hair and fur. Glass and cluttered scenes can still need the brush."], ["How big is the download?", "It is 42 MB for Quick, 94 MB for Better edges or 451 MB for Finest edges, downloaded once from Hugging Face and kept by your browser. Your pictures are never sent anywhere."]],
     related: ["background-remover", "image-compressor", "image-resizer", "image-to-text"],
   },
   {

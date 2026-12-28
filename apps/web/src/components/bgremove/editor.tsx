@@ -27,6 +27,27 @@ const LS = "gb:bg:v2";
 const readMode = (): BgMode => { try { const v = localStorage.getItem(LS); if (isMode(v)) return v; } catch { /* blocked */ } return "auto"; };
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) => new Promise<Blob | null>((r) => c.toBlob(r, type, q));
 
+/** The three versions as a person would compare them. Sizes come from the models themselves where they are known. */
+const VERSIONS: Record<Exclude<BgMode, "auto">, { name: string; good: string; mb: number }> = {
+  small: { name: "Quick", good: "Fine for products and clear shapes.", mb: 42 },
+  lite: { name: "Better edges", good: "Keeps hair, fur and fine detail.", mb: 94 },
+  full: { name: "Finest edges", good: "The most detail. Needs a fast computer.", mb: 451 },
+};
+const idMode = (m: BgModel): Exclude<BgMode, "auto"> => (m.id === "full" ? "full" : m.id === "lite" ? "lite" : "small");
+/** Nothing large is fetched until someone chose it. The version their device can handle is picked for them, or the quick one when they asked their browser to save data. */
+function DownloadChoice({ ask, onPick }: { ask: BgModel; onPick: (m: Exclude<BgMode, "auto">) => void }) {
+  const best = idMode(ask), [v, setV] = useState<Exclude<BgMode, "auto">>(() => ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData ? "small" : best));
+  const list = (best === "full" ? ["full", "lite", "small"] : ["lite", "small"]) as Exclude<BgMode, "auto">[];
+  return (
+    <form className="bgr-ask" onSubmit={(e) => { e.preventDefault(); onPick(v); }}>
+      <fieldset><legend>How good should the edges be?</legend>
+        {list.map((m) => <label key={m} data-on={v === m}><input type="radio" name="bgr-version" value={m} checked={v === m} onChange={() => setV(m)} /><span><b>{VERSIONS[m].name}{m === best && <i>Suggested</i>}</b>{VERSIONS[m].good}</span><span className="num">{VERSIONS[m].mb} MB</span></label>)}</fieldset>
+      <button className="btn btn-primary tk-main" data-main-action>Remove background</button>
+      <p>Downloads {VERSIONS[v].mb} MB, once. After that it works offline. Your photo stays on this device.</p>
+    </form>
+  );
+}
+
 export function BgEditor({ heading }: { heading?: string; blurb?: string }) {
   const { toast } = useApp();
   const [items, setItems] = useState<Item[]>([]), [cur, setCur] = useState(0), [error, setError] = useState<string | null>(null);
@@ -207,9 +228,7 @@ export function BgEditor({ heading }: { heading?: string; blurb?: string }) {
                 {it?.state === "error" ? (
                   <div className="tk-error" role="alert"><div><strong>This picture didn’t work</strong><p>{it.error}</p><div className="row-flex gap-2 wrap"><button className="btn btn-primary" onClick={() => { queue.current.push(it.id); void runQueue(); }}>Try again</button><button className="btn btn-secondary" onClick={() => openFeedback({ tool: "Background Remover", error: scrubError(it.error ?? "", [], [it.name]) })}>Tell us what happened</button></div></div></div>
                 ) : ask ? (
-                  <div className="bgr-ask" role="group" aria-label="First-time download"><strong>One download first: {mb(ask)} MB</strong><p>It’s the part that finds the subject in your photo. You only need it once, and your photo stays on this device.</p>
-                    <button className="btn btn-primary tk-main" data-main-action onClick={() => { agreed.current = true; setAsk(null); setDl({ choice: { model: ask, provider: "wasm" }, fraction: 0 }); void runQueue(); }}>Download and remove background</button>
-                    {smaller && <button className="btn btn-ghost" onClick={() => setMode(smaller)}>Use a smaller one instead ({smallerSize}, simpler edges)</button>}</div>
+                  <DownloadChoice ask={ask} onPick={(m) => { if (m !== idMode(ask)) { setMode(m); return; } agreed.current = true; setAsk(null); setDl({ choice: { model: ask, provider: "wasm" }, fraction: 0 }); void runQueue(); }} />
                 ) : (
                   <div className="bgr-busy" role="status"><strong>{it?.state === "running" ? "Removing the background" : dl && !dl.status ? "Getting ready, first time only" : dl ? "Almost ready" : "Waiting its turn"}</strong>
                     <Progress value={dl && !dl.status ? dl.fraction : 0} />
@@ -245,6 +264,7 @@ export function BgEditor({ heading }: { heading?: string; blurb?: string }) {
               {kind === "color" && <div className="bgr-sw">{SWATCHES.map((c) => <button key={c} type="button" className="pp-sw" aria-label={`Colour ${c}`} aria-pressed={color === c} style={{ background: c }} onClick={() => setColor(c)} />)}<label className="pp-sw custom" data-active={!SWATCHES.includes(color)} title="Any colour"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Any colour" /></label></div>}
               {kind === "image" && <button type="button" className="btn btn-secondary btn-sm" onClick={() => document.getElementById("bgr-photo")?.click()}>Choose another photo</button>}</fieldset>
             <button className="btn btn-secondary bgr-fix" disabled={!ready} onClick={() => { setTool("erase"); setCompare(false); }}><PixelIcon name="pencil" size={18} /><span>Fix the edges<small>Something missing or left over?</small></span></button>
+            {ready && mode === "small" && !phone && it?.used?.model.id === "compact" && <button className="btn btn-secondary bgr-fix" onClick={() => setMode("lite")}><PixelIcon name="download" size={18} /><span>Get better edges<small>{VERSIONS.lite.mb} MB, once. Best for hair and fur.</small></span></button>}
             <details className="tk-more bgr-more"><summary><PixelIcon name="chevron" size={16} /><span>More settings<small>File type, size, edges, quality</small></span></summary>
               <Section title="File">
                 <label className="ocr-field"><span>Type</span><select className="select" value={fmt} onChange={(e) => setFmt(e.target.value as Fmt)}><option value="png">PNG, see-through</option><option value="webp">WebP, smaller</option><option value="jpeg">JPG, filled in</option></select></label>
@@ -267,7 +287,7 @@ export function BgEditor({ heading }: { heading?: string; blurb?: string }) {
                 <label className="checkrow"><input type="checkbox" checked={tidy} onChange={(e) => setTidy(e.target.checked)} />Remove old background colour from the edge</label>
                 <button className="btn btn-ghost btn-sm" onClick={() => { setRefine(DEFAULT_REFINE); setTidy(true); }}>Reset the outline</button>
               </Section>
-              <Section title="Cut-out quality"><ModePick mode={mode} setMode={setMode} phone={phone} />{ready && it?.used && <p className="tk-help bgr-used">This picture used the {it.used.model.name} model.</p>}</Section>
+              <Section title="Cut-out quality"><ModePick mode={mode} setMode={setMode} phone={phone} />{ready && it?.used && <p className="tk-help bgr-used">This picture used the {it.used.model.name} version.</p>}</Section>
             </details>
             <div className="bgr-end">{ready && <DidItWork tool={getTool("background-remover")!} />}<div className="row-flex gap-2 wrap"><button className="btn btn-ghost btn-sm" onClick={startOver}>Start over</button>{items.length > 1 && <button className="btn btn-ghost btn-sm" onClick={() => { if (!it) return; URL.revokeObjectURL(it.thumb); heavy.current.delete(it.id); const next = items.filter((x) => x.id !== it.id); setItems(next); setCur(Math.max(0, Math.min(cur, next.length - 1))); }}>Remove this picture</button>}</div></div>
           </>}
@@ -289,7 +309,7 @@ function Range({ label, value, min, max, step, onChange, suffix = "" }: { label:
   return <label className="bgr-range"><span>{label}<b>{value}{suffix}</b></span><input type="range" className="tk-range" style={{ ["--fill" as string]: `${((value - min) / (max - min)) * 100}%` }} min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} /></label>;
 }
 function ModePick({ mode, setMode, phone }: { mode: BgMode; setMode: (m: BgMode) => void; phone: boolean }) {
-  if (phone) return <p className="tk-help">Phones use the small 42 MB model. On a computer you get finer edges.</p>;
+  if (phone) return <p className="tk-help">Phones use the Quick version, 42 MB. On a computer you get finer edges.</p>;
   return <><div className="tk-seg" role="group" aria-label="Quality">{BG_MODES.map((x) => <button key={x.id} aria-pressed={mode === x.id} onClick={() => setMode(x.id)}>{x.name}</button>)}</div><p className="tk-help bgr-note">{BG_MODES.find((x) => x.id === mode)!.blurb}</p></>;
 }
 function ExampleThumb() {

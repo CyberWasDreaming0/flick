@@ -130,7 +130,7 @@ export const httpStatusCodes = defineTool({
     const q = getText(input), hits = lookupHttp(q);
     if (!hits.length) throw new ToolError(`No status code matches "${q.trim()}". Try a number like 404, a class like 5xx, or a word like redirect.`);
     const text = hits.map(([c, n, d]) => `${c} ${n}${q.trim() ? "" : ""}\n  ${d}${hits.length > 1 || !q.trim() ? "" : `\n  Class: ${CLASSES[String(c)[0]!]}`}`).join("\n\n");
-    return { text, meta: { matches: hits.length } };
+    return { text, meta: { matches: hits.length }, view: { kind: "entries", items: hits.map(([c, n, d]) => ({ title: `${c} ${n}`, detail: d })) } };
   },
 });
 
